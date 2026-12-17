@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import db, llm, rules
+from . import avaliacao, db, llm, rules
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FRONT = ROOT / "front"
@@ -232,6 +232,11 @@ def caixa() -> dict[str, Any]:
         destino = "humano" if r["categoria"] == "financeiro" or r["confianca"] < 0.7 else "agente"
         itens.append({"mensagem": texto, **r, "destino": destino})
     return {"itens": itens, "llm": llm.available()}
+
+
+@app.get("/api/metricas")
+def metricas() -> dict[str, Any]:
+    return avaliacao.avaliar()
 
 
 @app.get("/api/auditoria")

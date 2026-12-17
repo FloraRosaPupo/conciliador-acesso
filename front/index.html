@@ -100,6 +100,7 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 
 <nav class="tabs" aria-label="Seções"><div class="w" role="tablist">
   <button role="tab" data-t="ia" aria-selected="true">IA em todas as frentes</button>
+  <button role="tab" data-t="metricas" aria-selected="false">Métricas</button>
   <button role="tab" data-t="acoes" aria-selected="false">Painel de ações</button>
   <button role="tab" data-t="avisos" aria-selected="false">Entrada de avisos</button>
   <button role="tab" data-t="ficha" aria-selected="false">Ficha do aluno</button>
@@ -183,6 +184,46 @@ th{font-size:13px;color:var(--soft);font-weight:600}
 
   <h3 class="sub">Ideia para depois: chatbot de atendimento</h3>
   <p class="lede">Não está construído. Seria o agente que conversa com o aluno, com ferramentas: <code>buscar_ficha</code>, <code>status_acesso</code> e <code>liberar_acesso</code>. A ferramenta de liberação roda as mesmas regras desta tela, então o modelo não decide acesso. Antes de existir, a caixa desta aba precisaria de métricas boas por categoria.</p>
+</section>
+
+<section id="metricas" role="tabpanel" hidden>
+  <h2>Algoritmo de classificação e métricas</h2>
+  <p class="lede">O classificador é um pipeline com quatro passos. Cada passo pode ser medido separadamente, e é isso que esta aba faz.</p>
+  <div class="flow">
+    <div><b>1. Filtro de risco</b><span>Regex para reembolso, cancelamento, cobrança, estorno, processo. Vai para pessoa sem consultar o modelo.</span></div>
+    <div><b>2. Classificação</b><span>Seis categorias, saída JSON com categoria e confiança. Plano B: palavras-chave com confiança fixa de 0,55.</span></div>
+    <div><b>3. Limiar</b><span>Agente só com confiança de 70% ou mais e assunto fora de financeiro. Abaixo disso, pessoa.</span></div>
+    <div><b>4. Medição</b><span>Conjunto rotulado, precisão e recall por categoria, matriz de confusão e taxa de automação.</span></div>
+  </div>
+
+  <div class="note" id="mAviso" style="margin:8px 0 16px"></div>
+  <div class="cards" id="mCards"></div>
+
+  <h3 class="sub">Por categoria</h3>
+  <div class="scroll"><table id="mCat"><thead><tr><th>Categoria</th><th>Casos reais</th><th>Previstos</th><th>Precisão</th><th>Recall</th><th>F1</th></tr></thead><tbody></tbody></table></div>
+
+  <h3 class="sub">Matriz de confusão</h3>
+  <p class="note">Linhas: rótulo correto. Colunas: o que o classificador previu. A diagonal são os acertos.</p>
+  <div class="scroll"><table id="mMat"></table></div>
+
+  <h3 class="sub">Erros</h3>
+  <div id="mErros"></div>
+
+  <div class="cols" style="margin-top:24px">
+    <div><h3>Como ler os números</h3><ul>
+      <li>Precisão: de tudo que foi colocado numa categoria, quanto estava certo.</li>
+      <li>Recall: de tudo que era da categoria, quanto foi encontrado.</li>
+      <li>Em financeiro, o que importa é o recall: deixar passar um reembolso custa dinheiro.</li>
+      <li>Com 30 casos, cada erro muda a precisão em alguns pontos. São indicações, não estatística.</li>
+    </ul></div>
+    <div><h3>O que falta para números de verdade</h3><ul>
+      <li>Umas 300 mensagens reais, rotuladas por duas pessoas, com concordância medida entre elas.</li>
+      <li>Medir o modelo com o mesmo conjunto, e separar conjunto de teste do de ajuste do prompt.</li>
+      <li>Medir a calibração: a confiança de 70% precisa acertar cerca de 70% das vezes.</li>
+      <li>Custo e latência por mensagem, medidos na chamada real.</li>
+    </ul></div>
+  </div>
+  <p class="note" style="margin-top:16px">O conjunto de 30 mensagens foi inventado e rotulado pelo autor do protótipo, para mostrar o método. Não representa a operação real.</p>
 </section>
 
 <section id="acoes" role="tabpanel" hidden>
@@ -452,6 +493,34 @@ async function caixa() {
 }
 
 caixa().catch(() => { $('#iaEstado').textContent = 'Não consegui carregar a caixa: a API está rodando?'; });
+
+// ---------- métricas ----------
+const pct = v => v === null || v === undefined ? '–' : Math.round(v * 100) + '%';
+async function metricas() {
+  const m = await api('/api/metricas');
+  $('#mAviso').innerHTML = `Classificador usado agora: <b>${esc(m.classificador)}</b>. Conjunto: ${m.n} mensagens inventadas e rotuladas pelo autor.`;
+  $('#mCards').innerHTML = [
+    ['Acurácia', pct(m.acuracia), 'de todas as mensagens com a categoria certa'],
+    ['Financeiro que vai para pessoa', pct(m.recall_financeiro_humano), 'meta: perto de 100%, erro aí custa dinheiro'],
+    ['Erros que chegariam ao agente', m.erros_no_agente, 'erro com confiança alta é o perigoso'],
+    ['Taxa de automação', pct(m.automacao), 'com plano B é 0%: confiança fixa de 0,55, abaixo de 70%'],
+  ].map(([t, v, d]) => `<article class="card"><h3>${esc(t)}</h3><b style="font:600 36px/1 'Space Grotesk'">${esc(v)}</b><p class="note">${esc(d)}</p></article>`).join('');
+  $('#mCat tbody').innerHTML = m.por_categoria.map(c => `
+    <tr><td><span class="tag">${esc(c.categoria)}</span></td><td>${c.real}</td><td>${c.prevista}</td>
+    <td>${pct(c.precisao)}</td><td>${pct(c.recall)}</td><td>${pct(c.f1)}</td></tr>`).join('');
+  const cats = m.por_categoria.map(c => c.categoria);
+  $('#mMat').innerHTML = `<thead><tr><th>Correto \\ previsto</th>${cats.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
+    cats.map(r => `<tr><th>${esc(r)}</th>${cats.map(c => {
+      const v = m.matriz[r][c];
+      const diag = r === c;
+      return `<td style="text-align:center;${diag ? 'font-weight:600;color:var(--ok)' : (v ? 'color:var(--bad);font-weight:600' : 'color:var(--soft)')}">${v}</td>`;
+    }).join('')}</tr>`).join('') + '</tbody>';
+  $('#mErros').innerHTML = m.erros.length
+    ? '<ul>' + m.erros.map(e => `<li>${esc(e.mensagem)} <span class="note">· rótulo ${esc(e.certo)}, previsto ${esc(e.previsto)} (${esc(e.origem)})</span></li>`).join('') + '</ul>'
+    : '<p class="note">Nenhum erro neste conjunto.</p>';
+}
+metricas().catch(() => { $('#mAviso').textContent = 'Não consegui carregar as métricas: a API está rodando?'; });
+
 painel(); auditoria();
 </script>
 </body></html>
