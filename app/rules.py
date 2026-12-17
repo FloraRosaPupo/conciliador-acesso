@@ -400,7 +400,7 @@ def template_reply(ficha: dict, pergunta: str) -> str:
         return oi + f"Hoje você está no nível {nv}. Se sentir que as aulas estão fáceis ou difíceis, faça o teste rápido de nível pelo link da comunidade."
     s = ficha["situacao"]
     if s in ("sem_acesso_oferta", "sem_acesso"):
-        return oi + f"Encontrei sua compra {ficha['venda']['id']} e ela está aprovada. Já pedi a liberação do seu acesso ao grupo de alunos; você recebe o link por e-mail em instantes. Desculpe a demora!"
+        return oi + f"Encontrei sua compra {ficha['venda']['id']} e ela está aprovada. Encaminhei seu caso para a equipe de acesso; você recebe o link do grupo por e-mail assim que for liberado. Desculpe a demora!"
     if s == "email_diferente":
         alvo = next(x for x in ficha["pendencias"] if x["tipo"] == "vincular_email")["emailComunidade"]
         return oi + f"Sua compra {ficha['venda']['id']} está aprovada. Vi que você entrou na comunidade com outro e-mail. Pode me confirmar se {alvo} é seu? Assim eu uno as duas contas."
@@ -430,3 +430,27 @@ def heuristic_level(texto: str) -> dict:
 
 def stamp() -> str:
     return datetime.now(timezone(timedelta(hours=-3))).strftime("%H:%M")
+
+
+# ---------- Juiz da resposta (checagem determinística; o juiz LLM entraria aqui com o mesmo retorno) ----------
+
+_CLAIM = re.compile(r"j[aá] (liberei|removi|cancelei|reembolsei|pedi|ativei|mudei)", re.I)
+
+
+def judge_reply(ficha: dict, texto: str) -> dict:
+    """Confere a resposta contra a ficha: datas, IDs de venda e ações que o texto diz ter feito.
+    Devolve {"ok", "problemas"}. Reprovada = não envia; vai para a atendente com o motivo."""
+    problemas = []
+    venda = ficha.get("venda") or {}
+    permitidas = {fmt(venda["data"])} if venda.get("data") else set()
+    if ficha.get("vence"):
+        permitidas.add(fmt(ficha["vence"]))
+    for d in re.findall(r"\d{2}/\d{2}/\d{4}", texto):
+        if d not in permitidas:
+            problemas.append(f"data {d} não está na ficha")
+    for vid in re.findall(r"\bV\d{3}\b", texto):
+        if vid != venda.get("id"):
+            problemas.append(f"compra {vid} não é a deste aluno")
+    if _CLAIM.search(texto):
+        problemas.append("texto diz que uma ação foi feita, mas o chat não executa ações")
+    return {"ok": not problemas, "problemas": problemas}

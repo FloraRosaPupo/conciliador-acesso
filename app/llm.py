@@ -81,3 +81,32 @@ def translate_webhook(raw: Any) -> dict | None:
         "cliente": {k: str(cli.get(k, "") or "") for k in ("email", "nome", "telefone")},
         "oferta": str(v.get("oferta", "") or ""),
     }
+
+
+# ---------- Plano B sem LLM (palavras-chave) ----------
+
+_PALAVRAS = [
+    ("financeiro", r"boleto|parcela|pagamento|cobran|fatura|cart[aã]o"),
+    ("acesso", r"entrar|acesso|senha|login|link|n[aã]o consigo|grupo|comunidade"),
+    ("aula", r"aula|hor[aá]rio|ao vivo|professor|cancel"),
+    ("nivel", r"n[ií]vel|avalia[cç][aã]o|teste|mudar de turma"),
+    ("conteudo", r"material|apostila|exerc[ií]cio|v[ií]deo|conte[uú]do"),
+]
+
+
+def classify_fallback(mensagem: str) -> dict:
+    """Sem LLM: primeira categoria cujas palavras aparecem. Confiança baixa de propósito."""
+    for cat, padrao in _PALAVRAS:
+        if re.search(padrao, mensagem, re.I):
+            return {"categoria": cat, "confianca": 0.55, "motivo": "palavra-chave encontrada", "origem": "plano_b_palavras"}
+    return {"categoria": "outros", "confianca": 0.3, "motivo": "nenhuma palavra-chave", "origem": "plano_b_palavras"}
+
+
+CAIXA_EXEMPLO = [
+    "Paguei ontem e não consigo entrar no grupo dos alunos",
+    "Quero cancelar, não estou conseguindo acompanhar as aulas",
+    "Acho que sou nível intermediário, posso fazer a avaliação?",
+    "Meu boleto da parcela 3 veio com valor diferente",
+    "Os exercícios da semana 4 não abrem no site",
+    "Vocês dão aula no sábado de manhã?",
+]

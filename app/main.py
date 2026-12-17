@@ -161,6 +161,24 @@ def mapear(body: Aviso) -> dict[str, Any]:
     return {"mapeado": rules.heuristic_map(body.corpo), "origem": "plano_b_padroes"}
 
 
+class Juiz(BaseModel):
+    email: str
+    texto: str
+
+
+@app.post("/api/juiz")
+def juiz(body: Juiz) -> dict[str, Any]:
+    """Testa uma resposta qualquer contra a ficha do aluno (a atendente cola o texto)."""
+    conn = _conn()
+    try:
+        ficha = rules.find_student(_state(conn), body.email, CFG)
+        if ficha is None:
+            raise HTTPException(404, "aluno não encontrado")
+        return {"juiz": rules.judge_reply(ficha, body.texto), "compra": (ficha.get("venda") or {}).get("id")}
+    finally:
+        conn.close()
+
+
 @app.post("/api/niveis/sugerir")
 def niveis() -> dict[str, Any]:
     conn = _conn()
@@ -183,7 +201,9 @@ def resposta(body: Resposta) -> dict[str, Any]:
         ficha = rules.find_student(_state(conn), body.email, CFG)
         if ficha is None:
             raise HTTPException(404, "aluno não encontrado")
-        return {"texto": rules.template_reply(ficha, body.pergunta), "origem": "modelo fixo a partir da ficha",
+        texto = rules.template_reply(ficha, body.pergunta)
+        juiz = rules.judge_reply(ficha, texto)
+        return {"texto": texto, "origem": "modelo fixo a partir da ficha", "juiz": juiz,
                 "revisar_antes_de_enviar": True}
     finally:
         conn.close()
@@ -197,6 +217,21 @@ def reset() -> dict[str, Any]:
     conn = _conn()
     conn.close()
     return {"ok": True}
+
+
+@app.get("/api/suporte/caixa")
+def caixa() -> dict[str, Any]:
+    """Caixa de entrada de exemplo. Com LLM: classificação do modelo. Sem: plano B por palavras."""
+    itens = []
+    for texto in llm.CAIXA_EXEMPLO:
+        if llm.RISCO.search(texto):
+            r = {"categoria": "financeiro", "confianca": 1.0, "motivo": "termo de risco: vai para humano", "origem": "regra_risco"}
+        else:
+            r = (llm.classify_message(texto) if llm.available() else None) or llm.classify_fallback(texto)
+            r.setdefault("origem", "llm")
+        destino = "humano" if r["categoria"] == "financeiro" or r["confianca"] < 0.7 else "agente"
+        itens.append({"mensagem": texto, **r, "destino": destino})
+    return {"itens": itens, "llm": llm.available()}
 
 
 @app.get("/api/auditoria")
