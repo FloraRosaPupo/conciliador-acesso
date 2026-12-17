@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conciliador de acesso</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d1020,#eef1ff);--soft:light-dark(#4a5068,#aab1cc);--pale:light-dark(#eef2ff,#141a33);--line:light-dark(#d9def0,#283056);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--ok:light-dark(#0f7a4a,#5fd39a);--warn:light-dark(#a55a00,#ffb860);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+.w{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.p{background:var(--co);border-color:var(--co);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+input,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+code,pre{font:13px/1.5 ui-monospace,Consolas,monospace}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--pale);color:var(--co2);justify-self:start}
+.note{font-size:13px;color:var(--soft)}
+.err{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--co);color:#fff}
+header .w{padding-block:28px 24px;display:grid;gap:18px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:0;max-width:70ch;color:#dfe6ff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:#ffffff33;border:1px solid #ffffff33;border-radius:12px;overflow:hidden}
+.kpi{background:var(--co);padding:14px 16px}
+.kpi b{display:block;font:600 40px/1 "Space Grotesk",sans-serif}
+.kpi span{font-size:14px;color:#dfe6ff}
+.ai{font-size:14px;color:#dfe6ff}
+
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .w{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;color:var(--soft)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--co)}
+main .w{padding-block:28px 56px}
+section[hidden]{display:none}
+.lede{color:var(--soft);margin:6px 0 18px;max-width:75ch}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;margin-bottom:10px;background:var(--bg)}
+.card h3{font-size:18px}
+.card p{margin:0;color:var(--soft)}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.t-liberar,.t-liberar_bloqueado{color:var(--ok)}.t-remover,.t-revisar{color:var(--bad)}.t-cadastrar_oferta,.t-vincular_email{color:var(--co2)}.t-risco{color:var(--warn)}
+.log{border-left:3px solid var(--co);padding-left:14px}
+.log ol{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--soft)}
+.log li{margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips button{min-height:36px;font-size:14px}
+.pipe{display:grid;gap:12px}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.step .n{width:36px;height:36px;border-radius:99px;background:var(--pale);color:var(--co2);display:grid;place-items:center;font:600 16px "Space Grotesk"}
+.step pre{background:var(--pale);border-radius:8px;padding:12px;margin:6px 0 0;white-space:pre-wrap}
+.fic{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.fic div{background:var(--bg);padding:10px 14px}
+.fic small{display:block;color:var(--soft);font-size:13px}
+.fic b{font-weight:600}
+.reply{background:var(--pale);border-radius:12px;padding:14px 16px;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:16px 0 24px}
+.flow div{border:1px solid var(--line);border-top:4px solid var(--co);border-radius:10px;padding:12px}
+.flow b{display:block;font-family:"Space Grotesk";margin-bottom:4px}
+.flow span{font-size:14px;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.cols ul{padding-left:18px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw;z-index:9}
+.toast[hidden]{display:none}
+</style>
+</head><body>
+
+<header><div class="w">
+  <div><h1>Conciliador de acesso</h1></div>
+  <p>Cruza vendas das três plataformas, a planilha de ofertas e a comunidade. As regras decidem; a IA só lê texto livre e formato novo. Dados fictícios do enunciado, com data de referência 03/12/2026.</p>
+  <div class="kpis">
+    <div class="kpi"><b id="k1">–</b><span>pagantes sem acesso</span></div>
+    <div class="kpi"><b id="k2">–</b><span>acessos indevidos</span></div>
+    <div class="kpi"><b id="k3">–</b><span>ofertas sem cadastro</span></div>
+    <div class="kpi"><b id="k4">–</b><span>alunos em risco de abandono</span></div>
+  </div>
+  <div class="ai" id="aiState">Conectando à API…</div>
+</div></header>
+
+<nav class="tabs" aria-label="Seções"><div class="w" role="tablist">
+  <button role="tab" data-t="acoes" aria-selected="true">Painel de ações</button>
+  <button role="tab" data-t="avisos" aria-selected="false">Entrada de avisos</button>
+  <button role="tab" data-t="ficha" aria-selected="false">Ficha do aluno</button>
+  <button role="tab" data-t="nivel" aria-selected="false">Nível com IA</button>
+  <button role="tab" data-t="como" aria-selected="false">Como funciona</button>
+</div></nav>
+
+<main><div class="w">
+
+<section id="acoes" role="tabpanel">
+  <h2>O que fazer hoje</h2>
+  <p class="lede">Cada ação traz o motivo e a evidência. Ações de risco e de revisão não se aplicam sozinhas: a API recusa, e isso fica na trilha de auditoria.</p>
+  <div class="bar"><button id="reset">Recomeçar com os dados do enunciado</button></div>
+  <div class="grid2">
+    <div id="lista"></div>
+    <aside class="log"><h3>Trilha de auditoria</h3><p class="note">Tudo o que foi feito, por quem e por quê.</p><ol id="log"></ol></aside>
+  </div>
+</section>
+
+<section id="avisos" role="tabpanel" hidden>
+  <h2>Entrada de avisos das plataformas</h2>
+  <p class="lede">Formatos conhecidos (A e B) passam por regras fixas. Um formato novo vai para a IA, que o traduz para o formato único; sem IA, uma busca por padrões mostra o que encontrou e pede confirmação. Nada é gravado nesse caminho sem validação.</p>
+  <div class="grid2">
+    <div>
+      <div class="chips"><button data-ex="A">Exemplo A · venda aprovada</button><button data-ex="B">Exemplo B · reembolso</button><button data-ex="C">Exemplo C · formato novo</button></div>
+      <p class="note">A e B seguem a forma descrita no enunciado. O C foi inventado para a demonstração, porque o enunciado não mostra o formato da plataforma C.</p>
+      <label for="raw" class="note">Aviso recebido (JSON)</label>
+      <textarea id="raw" rows="12" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="p" id="proc">Processar aviso</button></div>
+    </div>
+    <div class="pipe" id="pipe"><p class="note">Escolha um exemplo ou cole um aviso e clique em Processar.</p></div>
+  </div>
+</section>
+
+<section id="ficha" role="tabpanel" hidden>
+  <h2>Ficha única do aluno</h2>
+  <p class="lede">A atendente busca por e-mail, primeiro nome ou telefone e vê compra, acesso, nível e pendências numa tela só. A resposta sugerida usa só os dados da ficha e deve ser revisada antes de enviar.</p>
+  <div class="bar"><label style="flex:1;display:grid;gap:4px;font-size:14px;color:var(--soft)">Buscar aluno<input id="q" placeholder="e-mail, primeiro nome ou telefone"></label><button class="p" id="buscar">Buscar</button></div>
+  <div class="chips" id="atalhos"></div>
+  <div id="fichaOut"></div>
+</section>
+
+<section id="nivel" role="tabpanel" hidden>
+  <h2>Sugestão de nível</h2>
+  <p class="lede">A fila de avaliação está em 3 semanas e 60% dos alunos nunca foram avaliados. Lemos a autoavaliação e sugerimos um nível com grau de confiança. Confiança alta: muda de turma. Abaixo de 70%: vai para o professor. Hoje a sugestão vem de regras simples; o LLM entraria aqui com o mesmo formato de saída.</p>
+  <div class="bar"><button class="p" id="sugerir">Sugerir níveis</button></div>
+  <div class="scroll"><table id="tNivel"><thead><tr><th>Aluno</th><th>Autoavaliação</th><th>Sugestão</th><th>Confiança</th><th>Próximo passo</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="como" role="tabpanel" hidden>
+  <h2>Como funciona</h2>
+  <p class="lede">Regras fixas cuidam de tudo o que precisa ser exato. A IA entra só onde há texto livre ou formato imprevisível, e o sistema continua funcionando se ela falhar.</p>
+  <div class="flow">
+    <div><b>1. Recebe</b><span>Avisos das plataformas A, B e C entram por um endereço único.</span></div>
+    <div><b>2. Padroniza</b><span>E-mail em minúsculas, telefone com +55, data única. Formato novo: a IA traduz e a regra valida.</span></div>
+    <div><b>3. Grava</b><span>O mesmo aviso aplicado uma vez só, mesmo que chegue repetido.</span></div>
+    <div><b>4. Concilia</b><span>Vendas × planilha de ofertas × membros, com vencimento calculado.</span></div>
+    <div><b>5. Age</b><span>Liberar e remover só quando a regra confirma; dúvida vai para uma pessoa.</span></div>
+  </div>
+  <div class="cols">
+    <div><h3>Onde a IA entra</h3><ul>
+      <li>Traduzir avisos de formato desconhecido para o formato único, validado antes de gravar.</li>
+      <li>Classificar mensagens de suporte em seis categorias, com confiança.</li>
+      <li>Sugerir o nível pela autoavaliação, com revisão humana abaixo de 70%.</li>
+    </ul></div>
+    <div><h3>Onde a IA não entra</h3><ul>
+      <li>Decidir quem tem direito a acesso: é regra de negócio, precisa ser exata e auditável.</li>
+      <li>Calcular vencimentos, reembolsos e duplicidades.</li>
+      <li>Liberar alguém cuja oferta não está cadastrada, ou remover sem registro na trilha.</li>
+    </ul></div>
+    <div><h3>Para produção</h3><ul>
+      <li>Webhooks em tempo real no lugar da cópia diária, com nova tentativa quando um aviso falha.</li>
+      <li>Planilha de ofertas trocada por cadastro com validação: venda de oferta desconhecida gera alerta na hora.</li>
+      <li>Banco PostgreSQL no lugar do SQLite, com a mesma camada de regras.</li>
+    </ul></div>
+  </div>
+</section>
+
+</div></main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtData = iso => iso ? iso.split('-').reverse().join('/') : '–';
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.detail || 'erro'), { status: r.status });
+  return j;
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3800);
+}
+
+// ---------- abas ----------
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.t);
+});
+
+// ---------- painel ----------
+const ROTULO = {
+  cadastrar_oferta: 'Cadastrar oferta', liberar_bloqueado: 'Liberar (oferta sem cadastro)', liberar: 'Liberar acesso',
+  remover: 'Remover acesso', vincular_email: 'Vincular e-mail', revisar: 'Revisar (humano)', risco: 'Contatar (risco)'
+};
+const NAO_APLICA = new Set(['revisar', 'risco']);
+
+async function painel() {
+  try {
+    const p = await api('/api/painel');
+    const r = p.resumo;
+    $('#k1').textContent = r.semAcesso; $('#k2').textContent = r.acessoIndevido;
+    $('#k3').textContent = r.ofertasSemCadastro; $('#k4').textContent = r.emRisco;
+    $('#aiState').textContent = p.llm ? 'IA: ativa (classificação de texto livre)' : 'IA: desligada. As regras funcionam sozinhas; os textos livres vão para pessoa.';
+    const lista = $('#lista');
+    if (!p.acoes.length) { lista.innerHTML = '<p class="note">Nada a fazer hoje. Todos os pagantes têm acesso.</p>'; }
+    lista.innerHTML = p.acoes.map(a => `
+      <article class="card">
+        <span class="tag t-${a.tipo}">${esc(ROTULO[a.tipo] || a.tipo)}</span>
+        <h3>${esc(a.titulo || a.aluno || a.oferta)}</h3>
+        <p>${esc(a.motivo || '')}</p>
+        <div class="row">
+          ${NAO_APLICA.has(a.tipo)
+            ? '<span class="note">Não se aplica sozinha: exige uma pessoa.</span>'
+            : `<button class="p" data-aplicar="${esc(a.id)}"${a.tipo === 'cadastrar_oferta' ? ' data-oferta="1"' : ''}>${a.tipo === 'cadastrar_oferta' ? 'Cadastrar oferta' : 'Aplicar'}</button>`}
+        </div>
+      </article>`).join('');
+    lista.querySelectorAll('[data-aplicar]').forEach(b => b.onclick = () => aplicar(b.dataset.aplicar, b.dataset.oferta === '1'));
+  } catch (e) {
+    $('#aiState').textContent = 'Não consegui falar com a API. Rode o servidor (veja o README) e recarregue.';
+    $('#aiState').classList.add('err');
+  }
+}
+
+async function aplicar(id, isOferta) {
+  const extra = isOferta ? { preco: 'R$ 1.497', grupo: 'Turma Janeiro', meses: 12 } : {};
+  try {
+    const r = await api('/api/acoes/aplicar', { method: 'POST', body: { acao_id: id, extra } });
+    toast('Ação aplicada e registrada na trilha.');
+    await Promise.all([painel(), auditoria()]);
+    return r;
+  } catch (e) {
+    toast(e.message === 'erro' ? 'Não foi possível aplicar.' : e.message);
+    await painel();
+  }
+}
+
+async function auditoria() {
+  const { itens } = await api('/api/auditoria');
+  $('#log').innerHTML = itens.length
+    ? itens.map(i => `<li><b>${esc(i.hora)}</b> · ${esc(i.texto)} <span class="note">(${esc(i.origem)})</span></li>`).join('')
+    : '<li>Nenhuma ação ainda.</li>';
+}
+
+$('#reset').onclick = async () => { await api('/api/reset', { method: 'POST' }); toast('Dados do enunciado restaurados.'); painel(); auditoria(); };
+
+// ---------- avisos ----------
+const EXEMPLOS = {
+  A: { data: { transaction: 'T-0013', event: 'approved', approved_at: '2026-12-01',
+        buyer: { email: ' Mariana.Lopes@Mail.com ', name: 'Mariana Lopes', phone: '11 98888-1234' },
+        product: { offer_name: 'Oferta Janeiro' } }, event: 'approved' },
+  B: { tipo: 'reembolsada', id_venda: 'V004', data_evento: '2026-12-02',
+       cliente: { email: 'diego.alves@exemplo.com', nome: 'Diego Alves', telefone: '' }, oferta: 'Programa Anual' },
+  C: { ref: 'pgto-77', situacao: 'APROVADO', comprador: { mail: 'helena.prado@exemplo.com', nome_completo: 'Helena Prado' },
+       valor: '1497.00', dt: '03/12/2026' }
+};
+document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#raw').value = JSON.stringify(EXEMPLOS[b.dataset.ex], null, 2); });
+
+function passo(n, titulo, corpo) {
+  return `<div class="step"><div class="n">${n}</div><div><b>${esc(titulo)}</b><pre>${esc(corpo)}</pre></div></div>`;
+}
+
+$('#proc').onclick = async () => {
+  let corpo;
+  try { corpo = JSON.parse($('#raw').value); } catch { toast('O aviso precisa estar em JSON válido.'); return; }
+  const pipe = $('#pipe');
+  try {
+    const r = await api('/api/webhooks', { method: 'POST', body: { plataforma: '', corpo } });
+    pipe.innerHTML = passo(1, 'Reconhecido pelas regras', r.via || 'regra') +
+      passo(2, 'Padronizado', JSON.stringify(r.evento, null, 2)) +
+      passo(3, 'Gravado', r.efeito === 'nova' ? 'Venda nova registrada.' : 'Venda já existia: atualizada, sem duplicar.') +
+      `<p class="note">Origem: ${esc(r.origem)}. O painel de ações já foi recalculado.</p>`;
+    painel(); auditoria();
+  } catch (e) {
+    if (e.status !== 422) { pipe.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+    // Formato desconhecido: plano B por padrões, sempre com confirmação humana.
+    const m = await api('/api/avisos/mapear', { method: 'POST', body: { corpo } });
+    pipe.innerHTML = passo(1, 'Formato não reconhecido pelas regras', 'Sem IA disponível, o aviso vai para revisão.') +
+      passo(2, 'Plano B: busca por padrões', JSON.stringify(m.mapeado, null, 2)) +
+      passo(3, 'Não gravado', 'Uma pessoa confirma os campos antes de gravar. Com a IA ligada, ela traduziria o formato e a regra validaria o resultado.');
+  }
+};
+
+// ---------- ficha ----------
+async function buscar(q) {
+  $('#q').value = q;
+  const out = $('#fichaOut');
+  try {
+    const { ficha } = await api('/api/alunos?q=' + encodeURIComponent(q));
+    const v = ficha.venda || {};
+    const pend = ficha.pendencias.length
+      ? ficha.pendencias.map(p => `<li>${esc(p.titulo)}</li>`).join('')
+      : '<li>Nenhuma pendência.</li>';
+    const r = await api('/api/ficha/resposta', { method: 'POST', body: { email: ficha.email, pergunta: '' } });
+    out.innerHTML = `
+      <div class="fic">
+        <div><small>Compra</small><b>${esc(v.id || '–')}</b></div>
+        <div><small>Oferta</small><b>${esc(v.oferta || '–')}</b></div>
+        <div><small>Vence em</small><b>${fmtData(ficha.vence)}</b></div>
+        <div><small>Acesso</small><b>${ficha.membro ? esc(ficha.membro.grupos.join(', ')) : 'sem acesso'}</b></div>
+        <div><small>Nível</small><b>${esc(ficha.membro?.nivel || '–')}</b></div>
+        <div><small>Situação</small><b>${esc(ficha.situacao)}</b></div>
+      </div>
+      <h3 style="margin:18px 0 8px">Pendências</h3><ul>${pend}</ul>
+      <h3 style="margin:18px 0 8px">Resposta sugerida</h3>
+      <div class="reply">${esc(r.texto)}</div>
+      <p class="note" style="margin-top:8px">${r.revisar_antes_de_enviar ? 'Revise antes de enviar.' : ''} Origem: ${esc(r.origem)}.</p>`;
+  } catch (e) {
+    out.innerHTML = `<p class="err">${esc(e.status === 404 ? 'Aluno não encontrado.' : e.message)}</p>`;
+  }
+}
+$('#buscar').onclick = () => buscar($('#q').value.trim());
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') buscar($('#q').value.trim()); });
+['gabi', 'elisa', 'leo.martins@exemplo.com'].forEach(q => {
+  const b = document.createElement('button'); b.textContent = q; b.onclick = () => buscar(q); $('#atalhos').append(b);
+});
+
+// ---------- nível ----------
+$('#sugerir').onclick = async () => {
+  const { itens, origem } = await api('/api/niveis/sugerir', { method: 'POST' });
+  $('#tNivel tbody').innerHTML = itens.map(i => `
+    <tr><td>${esc(i.email)}</td><td>${esc(i.autoavaliacao || '–')}</td><td>${esc(i.nivel)}</td>
+    <td>${Math.round(i.confianca * 100)}%</td><td>${esc(i.proximo)}<br><span class="note">${esc(i.motivo)}</span></td></tr>`).join('')
+    + `<tr><td colspan="5" class="note">Origem: ${esc(origem)}</td></tr>`;
+};
+
+painel(); auditoria();
+</script>
+</body></html>
