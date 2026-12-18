@@ -1,47 +1,92 @@
-"""Avaliador de CI: roda o classificador sobre o conjunto rotulado e aplica as metas.
+"""Gate de métricas da classificação de suporte.
 
-Falha o job (exit 1) se alguma meta não for atingida. As metas são hipóteses iniciais;
-devem ser revisadas quando houver conjunto real rotulado.
+Uso:
+  python scripts/avaliar.py                 # palavras-chave (gate) + TF-IDF (informativo)
+  python scripts/avaliar.py --llm           # também mede o modelo local e salva docs/entrega/avaliacao_llm.json
+  python scripts/avaliar.py --llm --modelo qwen2.5:7b
+
+Na CI o gate roda sobre as palavras-chave (determinístico, sem modelo). Falha (exit 1) se uma meta cair.
+Escreve a tabela no resumo do job quando GITHUB_STEP_SUMMARY existe.
 """
+
+from __future__ import annotations
+
+import argparse
+import json
 import os
 import sys
+from datetime import date
+from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from app import avaliacao  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-r = avaliacao.avaliar()
-
-# (nome, valor, condição, texto da condição)
-METAS = [
-    ("Acurácia", r["acuracia"], r["acuracia"] >= 0.85, ">= 85%"),
-    ("Financeiro que vai para pessoa", r["recall_financeiro_humano"],
-     r["recall_financeiro_humano"] == 1.0, "= 100%"),
-    ("Erros que chegam ao agente", r["erros_no_agente"], r["erros_no_agente"] == 0, "= 0"),
-]
+from app import avaliacao, llm
 
 
-def fmt(v):
-    if isinstance(v, float):
-        return f"{v:.0%}"
-    return str(v)
+def linha(nome: str, r: dict) -> str:
+    falhas = avaliacao.checar_metas(r)
+    lat = f"{r['latencia_media_ms']} ms" if r.get("latencia_media_ms") is not None else "–"
+    return (f"| {nome} | {r['acuracia']:.1%} | {r['recall_financeiro_pessoa']:.0%} | {r['erros_no_agente']} "
+            f"| {r['taxa_automacao']:.0%} | {lat} | {'sim' if not falhas else 'não: ' + '; '.join(falhas)} |")
 
 
-linhas = ["| Meta | Valor | Exigido | Resultado |", "|---|---|---|---|"]
-falhou = False
-for nome, valor, ok, exigido in METAS:
-    linhas.append(f"| {nome} | {fmt(valor)} | {exigido} | {'✅' if ok else '❌'} |")
-    falhou = falhou or not ok
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--llm", action="store_true", help="mede também o modelo local (Ollama)")
+    p.add_argument("--modelo", help="modelo do Ollama (padrão: LLM_MODELO_RAPIDO)")
+    args = p.parse_args()
 
-cabecalho = (f"Classificador: **{r['classificador']}** · conjunto de {r['n']} mensagens "
-               "inventadas e rotuladas pelo autor (não é resultado real).")
-resumo = "\n".join(["## Avaliação do classificador", cabecalho, "", *linhas, ""])
+    if not args.llm:
+        os.environ["LLM_PROVIDER"] = "nenhum"
 
-print(resumo)
-for e in r["erros"]:
-    print(f"erro: rótulo {e['certo']}, previsto {e['previsto']}: {e['mensagem']}")
+    resultados = {"Palavras-chave (gate)": avaliacao.avaliar("palavras"),
+                  "TF-IDF + reg. logística (leave-one-out)": avaliacao.avaliar("classico")}
 
-if os.environ.get("GITHUB_STEP_SUMMARY"):
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-        f.write(resumo + "\n")
+    if args.llm:
+        if args.modelo:
+            os.environ["LLM_MODELO_RAPIDO"] = args.modelo
+        if not llm.disponivel():
+            print(f"Modelo {llm.modelo_rapido()} indisponível no Ollama.", file=sys.stderr)
+            return 2
+        try:  # aquecimento: carrega o modelo na memória para a latência não incluir o carregamento
+            llm.classificar("teste")
+        except llm.LLMIndisponivel as exc:
+            print(f"Aquecimento falhou: {exc}", file=sys.stderr)
+        r = avaliacao.avaliar("llm")
+        r["medido_em"] = date.today().isoformat()
+        r["observacao"] = ("Medido na máquina da candidata (CPU/GPU local). Latência inclui o filtro de risco, "
+                           "que não chama o modelo. Conjunto inventado.")
+        resultados[f"LLM local ({r.get('modelo')})"] = r
+        avaliacao.RESULTADO_LLM.parent.mkdir(parents=True, exist_ok=True)
+        destino = avaliacao.RESULTADO_LLM
+        if args.modelo and args.modelo != "qwen2.5:1.5b":
+            destino = destino.with_name(f"avaliacao_llm_{args.modelo.replace(':', '_')}.json")
+        destino.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Resultado do LLM salvo em {destino}")
 
-sys.exit(1 if falhou else 0)
+    tabela = [
+        "## Avaliação da classificação de suporte",
+        "",
+        "> Conjunto de 30 mensagens **inventadas**. Metas são hipóteses iniciais.",
+        "",
+        "| Abordagem | Acurácia | Financeiro → pessoa | Erros no agente | Automação | Latência média | Passa no gate |",
+        "|---|---|---|---|---|---|---|",
+        *[linha(n, r) for n, r in resultados.items()],
+        "",
+    ]
+    texto = "\n".join(tabela)
+    print(texto)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(texto + "\n")
+
+    falhas = avaliacao.checar_metas(resultados["Palavras-chave (gate)"])
+    if falhas:
+        print("GATE FALHOU: " + "; ".join(falhas), file=sys.stderr)
+        return 1
+    print("Gate OK.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

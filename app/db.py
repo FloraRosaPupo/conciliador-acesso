@@ -1,38 +1,89 @@
-"""Persistência em SQLite. Tabelas reais, sem estado guardado em JSON.
+"""SQLite do protótipo (PostgreSQL em produção).
 
-O banco começa com os dados fictícios do enunciado (fixtures) e é a fonte da
-verdade para as regras. Em produção, o mesmo esquema vai para PostgreSQL.
+DB_PATH é lido na hora de cada conexão, nunca no import: os testes trocam o caminho
+com monkeypatch e cada um usa um banco temporário.
+
+Dados de exemplo: anexos A, B, C e D do enunciado do desafio (fictícios).
 """
+
 from __future__ import annotations
 
+import json
+import os
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data.db"
+DB_PATH = os.environ.get("CONCILIADOR_DB", str(Path(__file__).resolve().parent.parent / "dados.sqlite"))
+
+
+def data_referencia() -> str:
+    """Data 'de hoje' do cenário. Fixa para o exemplo ser reproduzível."""
+    return os.environ.get("DATA_REFERENCIA", "2026-12-03")
+
+
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)  # lido aqui, na hora da chamada
+    conn.row_factory = sqlite3.Row
+    return conn
+
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS vendas (
-  id TEXT PRIMARY KEY, data TEXT NOT NULL, email TEXT NOT NULL, plataforma TEXT NOT NULL,
-  oferta TEXT NOT NULL, status TEXT NOT NULL, telefone TEXT DEFAULT '', nome TEXT DEFAULT ''
-);
 CREATE TABLE IF NOT EXISTS ofertas (
-  oferta TEXT PRIMARY KEY, preco TEXT, grupo TEXT NOT NULL, meses INTEGER NOT NULL
+    codigo TEXT PRIMARY KEY,          -- nome da oferta, como na planilha
+    preco TEXT,
+    grupo TEXT NOT NULL DEFAULT 'Alunos',
+    meses INTEGER NOT NULL DEFAULT 12
+);
+CREATE TABLE IF NOT EXISTS vendas (
+    id_venda TEXT PRIMARY KEY,
+    plataforma TEXT NOT NULL,
+    oferta TEXT NOT NULL,
+    email TEXT NOT NULL,
+    nome TEXT,
+    telefone TEXT,
+    data_compra TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('aprovada','reembolsada','cancelada')),
+    valor REAL,
+    atualizado_em TEXT
 );
 CREATE TABLE IF NOT EXISTS membros (
-  email TEXT PRIMARY KEY, grupos TEXT NOT NULL, nivel TEXT NOT NULL, ultimo TEXT NOT NULL
+    email TEXT PRIMARY KEY,
+    nome TEXT,
+    email_venda TEXT,
+    grupos TEXT,
+    nivel TEXT,
+    entrou_em TEXT,
+    ultimo_acesso TEXT
 );
 CREATE TABLE IF NOT EXISTS fila_nivel (
-  email TEXT PRIMARY KEY, pediu TEXT, auto TEXT, status TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS vinculos (
-  email_compra TEXT PRIMARY KEY, email_comunidade TEXT NOT NULL
+    email TEXT PRIMARY KEY,
+    pedido_em TEXT,
+    autoavaliacao TEXT,
+    status TEXT
 );
 CREATE TABLE IF NOT EXISTS auditoria (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, hora TEXT NOT NULL, acao TEXT NOT NULL,
-  texto TEXT NOT NULL, origem TEXT NOT NULL
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    quando TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    alvo TEXT,
+    resultado TEXT NOT NULL,
+    detalhe TEXT
+);
+CREATE TABLE IF NOT EXISTS caixa (
+    id INTEGER PRIMARY KEY,
+    email TEXT,
+    texto TEXT NOT NULL,
+    recebida_em TEXT
 );
 """
 
+# Anexo B · planilha de ofertas
+OFERTAS = [
+    ("Programa Anual", "R$ 1.497 à vista", "Alunos", 12),
+    ("Programa Anual 12x", "12x de R$ 124,75", "Alunos", 12),
+]
+# Anexo A · vendas (o anexo não traz nome nem telefone; o nome sai do e-mail)
 VENDAS = [
     ("V001", "2026-11-20", "ana.souza@exemplo.com", "A", "Programa Anual", "aprovada"),
     ("V002", "2026-11-20", "bruno.lima@exemplo.com", "B", "Programa Anual 12x", "aprovada"),
@@ -47,15 +98,12 @@ VENDAS = [
     ("V011", "2026-11-26", "karen.dias@exemplo.com", "A", "Programa Anual 12x", "aprovada"),
     ("V012", "2025-11-10", "leo.martins@exemplo.com", "A", "Programa Anual", "aprovada"),
 ]
-OFERTAS = [
-    ("Programa Anual", "R$ 1.497 à vista", "Alunos", 12),
-    ("Programa Anual 12x", "12x de R$ 124,75", "Alunos", 12),
-]
+# Anexo C · membros da comunidade (último acesso "nunca" = None)
 MEMBROS = [
     ("ana.souza@exemplo.com", "Alunos", "Básico", "2026-12-01"),
     ("bruno.lima@exemplo.com", "Alunos", "Básico", "2026-11-21"),
     ("carla.mendes@exemplo.com", "Alunos", "Básico", "2026-11-22"),
-    ("diego.alves@exemplo.com", "Alunos", "Básico", "nunca"),
+    ("diego.alves@exemplo.com", "Alunos", "Básico", None),
     ("gabi.costa.trabalho@exemplo.com", "Alunos", "Básico", "2026-11-30"),
     ("igor.santos@exemplo.com", "Alunos", "Básico", "2026-11-29"),
     ("julia.ramos@exemplo.com", "Alunos", "Básico", "2026-11-26"),
@@ -63,70 +111,145 @@ MEMBROS = [
     ("leo.martins@exemplo.com", "Alunos", "Avançado", "2026-11-28"),
     ("marcos.vieira@exemplo.com", "Alunos", "Básico", "2026-10-15"),
 ]
-FILA = [
+# Anexo D · fila de avaliação de nível
+FILA_NIVEL = [
     ("bruno.lima@exemplo.com", "2026-11-10", "Entendo séries sem legenda, travo para falar", "aguardando"),
     ("igor.santos@exemplo.com", "2026-11-12", "Uso inglês no trabalho por e-mail", "aguardando"),
     ("ana.souza@exemplo.com", "2026-11-18", "Sei o básico, tenho vergonha de falar", "aguardando"),
-    ("diego.alves@exemplo.com", "", "", "nunca pediu"),
+    ("diego.alves@exemplo.com", None, None, "nunca pediu"),
     ("karen.dias@exemplo.com", "2026-10-01", "Morei 6 meses fora", "avaliada: Intermediário"),
+]
+# Caixa de entrada de exemplo: mensagens INVENTADAS no espírito dos motivos de contato do enunciado
+CAIXA = [
+    (1, "elisa.rocha@exemplo.com", "Comprei a Oferta Janeiro e até agora não consegui entrar na comunidade.", "2026-12-02"),
+    (2, "gabi.costa@exemplo.com", "Paguei com meu e-mail pessoal e na comunidade uso o do trabalho. Estou sem acesso às aulas.", "2026-12-02"),
+    (3, "bruno.lima@exemplo.com", "A aula ao vivo de quinta foi cancelada? Não achei o link.", "2026-12-02"),
+    (4, "ana.souza@exemplo.com", "Qual é o meu nível? Ainda apareço como Básico.", "2026-12-02"),
+    (5, "julia.ramos@exemplo.com", "Pedi reembolso e ainda aparece a cobrança no cartão.", "2026-12-03"),
+    (6, "igor.santos@exemplo.com", "O áudio da lição 12 do módulo 3 está cortado.", "2026-12-03"),
+    (7, "karen.dias@exemplo.com", "Por que não consigo entrar na aula do meu nível?", "2026-12-03"),
+    (8, "diego.alves@exemplo.com", "Vocês emitem certificado no final do curso?", "2026-12-03"),
 ]
 
 
-def connect(path: Path | str | None = None) -> sqlite3.Connection:
-    # Lê DB_PATH na hora da chamada (não no import), para que testes possam trocar o arquivo.
-    conn = sqlite3.connect(str(path or DB_PATH), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+def agora() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def init(conn: sqlite3.Connection, seed: bool = True) -> None:
-    conn.executescript(SCHEMA)
-    if seed and conn.execute("SELECT COUNT(*) FROM vendas").fetchone()[0] == 0:
-        conn.executemany("INSERT INTO vendas (id,data,email,plataforma,oferta,status) VALUES (?,?,?,?,?,?)", VENDAS)
-        conn.executemany("INSERT INTO ofertas (oferta,preco,grupo,meses) VALUES (?,?,?,?)", OFERTAS)
-        conn.executemany("INSERT INTO membros (email,grupos,nivel,ultimo) VALUES (?,?,?,?)", MEMBROS)
-        conn.executemany("INSERT INTO fila_nivel (email,pediu,auto,status) VALUES (?,?,?,?)", FILA)
-        conn.commit()
+def init(seed: bool = True) -> None:
+    with connect() as conn:
+        conn.executescript(SCHEMA)
+        if seed and conn.execute("SELECT COUNT(*) FROM vendas").fetchone()[0] == 0:
+            _seed(conn)
 
 
-def load_state(conn: sqlite3.Connection) -> dict:
-    """Lê o estado inteiro no formato que as regras usam."""
-    vendas = [dict(r) for r in conn.execute("SELECT * FROM vendas ORDER BY data, id")]
-    ofertas = [dict(r) for r in conn.execute("SELECT * FROM ofertas")]
-    membros = []
-    for r in conn.execute("SELECT * FROM membros"):
-        d = dict(r)
-        d["grupos"] = [g for g in d.pop("grupos").split(";") if g]
-        membros.append(d)
-    fila = [dict(r) for r in conn.execute("SELECT email,pediu,auto,status FROM fila_nivel")]
-    vinculos = {r["email_compra"]: r["email_comunidade"] for r in conn.execute("SELECT * FROM vinculos")}
-    return {"vendas": vendas, "ofertas": ofertas, "membros": membros, "fila": fila, "vinculos": vinculos}
+def reset() -> None:
+    with connect() as conn:
+        conn.executescript(
+            "DROP TABLE IF EXISTS ofertas; DROP TABLE IF EXISTS vendas; DROP TABLE IF EXISTS membros;"
+            "DROP TABLE IF EXISTS auditoria; DROP TABLE IF EXISTS caixa; DROP TABLE IF EXISTS fila_nivel;"
+        )
+    init(seed=True)
 
 
-def save_membros(conn: sqlite3.Connection, membros: list[dict]) -> None:
-    conn.execute("DELETE FROM membros")
-    conn.executemany("INSERT INTO membros (email,grupos,nivel,ultimo) VALUES (?,?,?,?)",
-                     [(m["email"], ";".join(m["grupos"]), m["nivel"], m["ultimo"]) for m in membros])
+def _seed(conn: sqlite3.Connection) -> None:
+    from app.rules import nome_do_email
+
+    conn.executemany("INSERT INTO ofertas VALUES (?,?,?,?)", OFERTAS)
+    conn.executemany(
+        "INSERT INTO vendas (id_venda, data_compra, email, plataforma, oferta, status, nome) VALUES (?,?,?,?,?,?,?)",
+        [(*v, nome_do_email(v[2])) for v in VENDAS],
+    )
+    conn.executemany(
+        "INSERT INTO membros (email, grupos, nivel, ultimo_acesso) VALUES (?,?,?,?)", MEMBROS
+    )
+    conn.executemany("INSERT INTO fila_nivel VALUES (?,?,?,?)", FILA_NIVEL)
+    conn.executemany("INSERT INTO caixa VALUES (?,?,?,?)", CAIXA)
 
 
-def save_vendas(conn: sqlite3.Connection, vendas: list[dict]) -> None:
-    cols = ("id", "data", "email", "plataforma", "oferta", "status", "telefone", "nome")
-    conn.execute("DELETE FROM vendas")
-    conn.executemany(f"INSERT INTO vendas ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
-                     [tuple(v.get(c, "") for c in cols) for v in vendas])
+# --- leitura -----------------------------------------------------------------
+
+def load() -> dict:
+    with connect() as conn:
+        return {
+            "ofertas": [dict(r) for r in conn.execute("SELECT * FROM ofertas ORDER BY codigo")],
+            "vendas": [dict(r) for r in conn.execute("SELECT * FROM vendas ORDER BY id_venda")],
+            "membros": [dict(r) for r in conn.execute("SELECT * FROM membros ORDER BY email")],
+        }
 
 
-def save_ofertas(conn: sqlite3.Connection, ofertas: list[dict]) -> None:
-    conn.execute("DELETE FROM ofertas")
-    conn.executemany("INSERT INTO ofertas (oferta,preco,grupo,meses) VALUES (?,?,?,?)",
-                     [(o["oferta"], o["preco"], o["grupo"], o["meses"]) for o in ofertas])
+def caixa() -> list[dict]:
+    with connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM caixa ORDER BY id")]
 
 
-def save_vinculos(conn: sqlite3.Connection, vinculos: dict[str, str]) -> None:
-    conn.execute("DELETE FROM vinculos")
-    conn.executemany("INSERT INTO vinculos (email_compra,email_comunidade) VALUES (?,?)", list(vinculos.items()))
+def fila_nivel() -> list[dict]:
+    with connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM fila_nivel ORDER BY pedido_em IS NULL, pedido_em")]
 
 
-def audit(conn: sqlite3.Connection, hora: str, acao: str, texto: str, origem: str) -> None:
-    conn.execute("INSERT INTO auditoria (hora,acao,texto,origem) VALUES (?,?,?,?)", (hora, acao, texto, origem))
+def auditoria(limite: int = 200) -> list[dict]:
+    with connect() as conn:
+        linhas = conn.execute("SELECT * FROM auditoria ORDER BY id DESC LIMIT ?", (limite,))
+        return [{**dict(r), "detalhe": json.loads(r["detalhe"] or "{}")} for r in linhas]
+
+
+def acoes_feitas_para(chaves: set[str]) -> list[str]:
+    """Tipos de ação aplicados com sucesso para qualquer uma das chaves (e-mails, ids)."""
+    with connect() as conn:
+        linhas = conn.execute("SELECT tipo, alvo FROM auditoria WHERE resultado = 'aplicada'").fetchall()
+    return [r["tipo"] for r in linhas if (r["alvo"] or "").split(":", 1)[-1].split("/")[-1] in chaves]
+
+
+# --- escrita -----------------------------------------------------------------
+
+def registrar(tipo: str, alvo: str | None, resultado: str, detalhe: dict | None = None) -> None:
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO auditoria (quando, tipo, alvo, resultado, detalhe) VALUES (?,?,?,?,?)",
+            (agora(), tipo, alvo, resultado, json.dumps(detalhe or {}, ensure_ascii=False)),
+        )
+
+
+def salvar_vendas(vendas: list[dict]) -> None:
+    with connect() as conn:
+        for v in vendas:
+            conn.execute(
+                "INSERT INTO vendas (id_venda, plataforma, oferta, email, nome, telefone, data_compra, status, valor, atualizado_em)"
+                " VALUES (:id_venda,:plataforma,:oferta,:email,:nome,:telefone,:data_compra,:status,:valor,:atualizado_em)"
+                " ON CONFLICT(id_venda) DO UPDATE SET plataforma=excluded.plataforma, oferta=excluded.oferta,"
+                " email=excluded.email, nome=excluded.nome, telefone=excluded.telefone, data_compra=excluded.data_compra,"
+                " status=excluded.status, valor=excluded.valor, atualizado_em=excluded.atualizado_em",
+                {"atualizado_em": None, **v},
+            )
+
+
+def cadastrar_oferta(codigo: str, preco: str | None, grupo: str = "Alunos", meses: int = 12) -> None:
+    with connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO ofertas VALUES (?,?,?,?)", (codigo, preco, grupo, meses))
+
+
+def adicionar_membro(email: str, nome: str | None, entrou_em: str, grupo: str) -> None:
+    with connect() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO membros (email, nome, grupos, nivel, entrou_em) VALUES (?,?,?,'Básico',?)",
+            (email, nome, grupo, entrou_em),
+        )
+
+
+def adicionar_grupo(email: str, grupo: str) -> None:
+    with connect() as conn:
+        atual = conn.execute("SELECT grupos FROM membros WHERE email = ?", (email,)).fetchone()
+        grupos = [g.strip() for g in ((atual["grupos"] if atual else "") or "").split(",") if g.strip()]
+        if grupo not in grupos:
+            conn.execute("UPDATE membros SET grupos = ? WHERE email = ?", (", ".join([*grupos, grupo]), email))
+
+
+def remover_membro(email: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM membros WHERE email = ?", (email,))
+
+
+def vincular_email(email_membro: str, email_venda: str) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE membros SET email_venda = ? WHERE email = ?", (email_venda, email_membro))

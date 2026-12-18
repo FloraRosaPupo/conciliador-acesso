@@ -1,526 +1,698 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Conciliador de acesso</title>
-<link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conciliador de acesso · protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d1020,#eef1ff);--soft:light-dark(#4a5068,#aab1cc);--pale:light-dark(#eef2ff,#141a33);--line:light-dark(#d9def0,#283056);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--ok:light-dark(#0f7a4a,#5fd39a);--warn:light-dark(#a55a00,#ffb860);--bad:light-dark(#b3261e,#ff8a80)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
-.w{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
-button.p{background:var(--co);border-color:var(--co);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
-input,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
-textarea{min-height:110px}
-code,pre{font:13px/1.5 ui-monospace,Consolas,monospace}
-.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--pale);color:var(--co2);justify-self:start;white-space:nowrap}
-.tag.ok{color:var(--ok)}.tag.plano{color:var(--warn)}.tag.ideia{color:var(--soft)}
-.note{font-size:13px;color:var(--soft)}
-.err{color:var(--bad)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root {
+  color-scheme: light dark;
+  --cobalto: #1240e0;
+  --cobalto-claro: light-dark(#e8eefe, #17224a);
+  --fundo: light-dark(#f5f6fa, #0d1017);
+  --painel: light-dark(#ffffff, #151a24);
+  --painel-2: light-dark(#f9fafc, #1b2130);
+  --linha: light-dark(#e4e7ee, #262d3d);
+  --texto: light-dark(#141821, #e8ebf2);
+  --suave: light-dark(#5d6575, #9aa3b5);
+  --verde: light-dark(#0f7a43, #4ad38a);
+  --verde-fundo: light-dark(#e6f6ed, #11291d);
+  --ambar: light-dark(#9a5b00, #f0b04a);
+  --ambar-fundo: light-dark(#fff4e0, #2e2210);
+  --vermelho: light-dark(#b42318, #ff8a80);
+  --vermelho-fundo: light-dark(#fdecea, #331614);
+  --roxo: light-dark(#5b32d6, #b49bff);
+  --roxo-fundo: light-dark(#efeafe, #231a40);
+  --raio: 12px;
+  --sombra: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);
+  font-family: Inter, system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font-size: 14px; line-height: 1.5; }
+h1, h2, h3, .marca { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -.01em; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 0; }
+p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+code, pre, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+a { color: var(--cobalto); }
 
-header{background:var(--co);color:#fff}
-header .w{padding-block:28px 24px;display:grid;gap:18px}
-header h1{font-size:clamp(32px,5vw,48px)}
-header p{margin:0;max-width:70ch;color:#dfe6ff}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:#ffffff33;border:1px solid #ffffff33;border-radius:12px;overflow:hidden}
-.kpi{background:var(--co);padding:14px 16px}
-.kpi b{display:block;font:600 40px/1 "Space Grotesk",sans-serif}
-.kpi span{font-size:14px;color:#dfe6ff}
-.ai{font-size:14px;color:#dfe6ff}
+/* ---------- estrutura ---------- */
+.app { display: grid; grid-template-columns: 272px 1fr; min-height: 100vh; }
+.lateral { background: var(--painel); border-right: 1px solid var(--linha); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; padding: 0 6px; }
+.marca .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--cobalto); color: #fff; display: grid; place-items: center; font-size: 15px; }
+.marca small { display: block; font-family: Inter, sans-serif; font-weight: 500; font-size: 11.5px; color: var(--suave); }
+nav .grupo { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding: 0 10px; margin: 12px 0 4px; }
+nav button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; color: var(--texto); padding: 8px 10px; border-radius: 8px; text-align: left; }
+nav button:hover { background: var(--painel-2); }
+nav button[aria-current="page"] { background: var(--cobalto-claro); color: var(--cobalto); font-weight: 600; }
+:root:not([data-theme="light"]) nav button[aria-current="page"] { color: light-dark(var(--cobalto), #9db4ff); }
+nav .ic { width: 18px; text-align: center; opacity: .85; }
+nav .cont { margin-left: auto; font-size: 11.5px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 99px; padding: 0 7px; color: var(--suave); }
 
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.tabs .w{display:flex;gap:4px;overflow-x:auto}
-nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;color:var(--soft)}
-nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--co)}
-main .w{padding-block:28px 56px}
-section[hidden]{display:none}
-.lede{color:var(--soft);margin:6px 0 18px;max-width:75ch}
-h3.sub{font-size:20px;margin:30px 0 8px}
+.principal { padding: 28px 36px 60px; max-width: 1240px; width: 100%; }
+.topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.topo .sub { color: var(--suave); margin-top: 4px; max-width: 760px; }
+.topo .acoes-topo { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.chip-data { border: 1px solid var(--linha); background: var(--painel); border-radius: 99px; padding: 5px 12px; font-size: 12.5px; color: var(--suave); }
 
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
-.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
-@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;margin-bottom:10px;background:var(--bg)}
-.cards .card{margin:0}
-.card h3{font-size:18px}
-.card p{margin:0;color:var(--soft)}
-.card .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.t-liberar,.t-liberar_bloqueado{color:var(--ok)}.t-remover,.t-revisar{color:var(--bad)}.t-cadastrar_oferta,.t-vincular_email{color:var(--co2)}.t-risco{color:var(--warn)}
-.log{border-left:3px solid var(--co);padding-left:14px}
-.log ol{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--soft)}
-.log li{margin-bottom:6px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.chips button{min-height:36px;font-size:14px}
-.pipe{display:grid;gap:12px}
-.step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
-.step .n{width:36px;height:36px;border-radius:99px;background:var(--pale);color:var(--co2);display:grid;place-items:center;font:600 16px "Space Grotesk"}
-.step pre{background:var(--pale);border-radius:8px;padding:12px;margin:6px 0 0;white-space:pre-wrap}
-.fic{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
-.fic div{background:var(--bg);padding:10px 14px}
-.fic small{display:block;color:var(--soft);font-size:13px}
-.fic b{font-weight:600}
-.reply{background:var(--pale);border-radius:12px;padding:14px 16px;white-space:pre-wrap}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--soft);font-weight:600}
-.scroll{overflow-x:auto}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:16px 0 24px}
-.flow div{border:1px solid var(--line);border-top:4px solid var(--co);border-radius:10px;padding:12px}
-.flow b{display:block;font-family:"Space Grotesk";margin-bottom:4px}
-.flow span{font-size:14px;color:var(--soft)}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
-.cols ul{padding-left:18px;color:var(--soft)}
-.conf{display:inline-block;height:8px;border-radius:99px;background:var(--co2);vertical-align:middle;max-width:100px}
-.juiz{border-radius:12px;padding:12px 16px;margin-top:12px}
-.juiz.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
-.juiz.no{background:color-mix(in srgb,var(--bad) 12%,transparent)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw;z-index:9}
-.toast[hidden]{display:none}
+.cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); }
+.cartao > .cab { padding: 16px 18px 12px; border-bottom: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.cartao > .cab p { color: var(--suave); font-size: 13px; }
+.cartao > .corpo { padding: 16px 18px; }
+.grade-2 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.grade-meio { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.pilha { display: flex; flex-direction: column; gap: 18px; }
+.oculto { display: none !important; }
+
+/* ---------- botões, selos ---------- */
+.btn { border: 1px solid var(--linha); background: var(--painel); color: var(--texto); padding: 7px 14px; border-radius: 8px; font-weight: 500; }
+.btn:hover { border-color: var(--suave); }
+.btn.primario { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.btn.primario:hover { filter: brightness(1.1); }
+.btn.peq { padding: 4px 10px; font-size: 12.5px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.selo { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.selo.regra { background: var(--cobalto-claro); color: light-dark(var(--cobalto), #9db4ff); }
+.selo.modelo { background: var(--roxo-fundo); color: var(--roxo); }
+.selo.plano_b { background: var(--ambar-fundo); color: var(--ambar); }
+.selo.ok { background: var(--verde-fundo); color: var(--verde); }
+.selo.erro { background: var(--vermelho-fundo); color: var(--vermelho); }
+.selo.neutro { background: var(--painel-2); color: var(--suave); border: 1px solid var(--linha); }
+.selo.pessoa { background: var(--ambar-fundo); color: var(--ambar); }
+.selo.agente { background: var(--verde-fundo); color: var(--verde); }
+.aviso-dados { font-size: 12.5px; color: var(--suave); background: var(--painel-2); border: 1px dashed var(--linha); border-radius: 8px; padding: 8px 12px; }
+
+/* ---------- KPIs ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi { padding: 16px 18px; }
+.kpi .rot { color: var(--suave); font-size: 12.5px; font-weight: 500; }
+.kpi .val { font-family: "Space Grotesk", sans-serif; font-size: 32px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+.kpi .dica { font-size: 12px; color: var(--suave); }
+.kpi.alerta .val { color: var(--vermelho); }
+.kpi.atencao .val { color: var(--ambar); }
+.kpi.info .val { color: light-dark(var(--cobalto), #9db4ff); }
+
+/* ---------- ações ---------- */
+.grupo-acoes + .grupo-acoes { margin-top: 18px; }
+.grupo-acoes .titulo-grupo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.grupo-acoes .titulo-grupo .barra { width: 4px; height: 18px; border-radius: 2px; }
+.acao { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--painel); }
+.acao + .acao { margin-top: 8px; }
+.acao .t { font-weight: 600; }
+.acao .m { color: var(--suave); font-size: 13px; grid-column: 1; }
+.acao .ev { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1; }
+.acao .ev span { font-size: 11.5px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 6px; padding: 1px 7px; color: var(--suave); }
+.acao .lado { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; justify-content: center; }
+.acao.feita { opacity: .55; }
+.msg-acao { font-size: 12.5px; max-width: 220px; text-align: right; }
+.msg-acao.erro { color: var(--vermelho); }
+.msg-acao.ok { color: var(--verde); }
+
+.linha-tempo { list-style: none; margin: 0; padding: 0; }
+.linha-tempo li { display: grid; grid-template-columns: 10px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linha); font-size: 13px; }
+.linha-tempo li:last-child { border-bottom: 0; }
+.linha-tempo .ponto { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--suave); }
+.linha-tempo .ponto.aplicada, .linha-tempo .ponto.criada, .linha-tempo .ponto.atualizada { background: var(--verde); }
+.linha-tempo .ponto.recusada, .linha-tempo .ponto.recusado { background: var(--vermelho); }
+.linha-tempo .q { color: var(--suave); font-size: 12px; }
+.vazio { color: var(--suave); font-size: 13px; padding: 10px 0; text-align: center; }
+
+/* ---------- pipeline ---------- */
+.pipeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.etapa { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 14px; }
+.etapa:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--linha); }
+.etapa .num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--linha); background: var(--painel); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--suave); }
+.etapa.feita .num { border-color: var(--verde); color: var(--verde); }
+.etapa.falhou .num { border-color: var(--vermelho); color: var(--vermelho); }
+.etapa.pulada .num { border-style: dashed; }
+.etapa.rodando .num { border-color: var(--roxo); color: var(--roxo); animation: pulso 1.2s infinite; }
+.etapa .cab-etapa { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.etapa .det { color: var(--suave); font-size: 13px; margin-top: 2px; }
+.etapa .det b { color: var(--texto); font-weight: 600; }
+@keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(91 50 214 / .35); } 50% { box-shadow: 0 0 0 6px rgb(91 50 214 / 0); } }
+
+/* ---------- formulários ---------- */
+textarea, input[type="text"], input[type="search"], select { width: 100%; font: inherit; color: var(--texto); background: var(--painel-2); border: 1px solid var(--linha); border-radius: 8px; padding: 9px 11px; }
+textarea:focus, input:focus, select:focus { outline: 2px solid var(--cobalto); outline-offset: -1px; }
+textarea.json { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; min-height: 230px; }
+.linha-form { display: flex; gap: 8px; align-items: center; }
+.rotulo { font-size: 12.5px; font-weight: 600; color: var(--suave); margin: 12px 0 6px; display: block; }
+.segmentos { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.segmentos button { border: 0; background: var(--painel); color: var(--suave); padding: 6px 12px; font-size: 12.5px; }
+.segmentos button + button { border-left: 1px solid var(--linha); }
+.segmentos button[aria-pressed="true"] { background: var(--cobalto); color: #fff; }
+.exemplos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.exemplo { text-align: left; border: 1px solid var(--linha); background: var(--painel-2); border-radius: 10px; padding: 10px 12px; color: var(--texto); }
+.exemplo:hover, .exemplo[aria-pressed="true"] { border-color: var(--cobalto); }
+.exemplo small { display: block; color: var(--suave); font-size: 12px; }
+
+/* ---------- tabelas ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--suave); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--linha); }
+td { padding: 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.num-dir { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- caixa de entrada ---------- */
+.msg { display: grid; grid-template-columns: 1fr 230px; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.msg:last-child { border-bottom: 0; }
+.msg .de { font-size: 12px; color: var(--suave); }
+.msg .res { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; font-size: 12.5px; }
+.barra-conf { width: 100%; height: 6px; background: var(--painel-2); border-radius: 3px; overflow: hidden; border: 1px solid var(--linha); position: relative; }
+.barra-conf i { display: block; height: 100%; background: var(--cobalto); }
+.barra-conf::after { content: ""; position: absolute; left: 70%; top: -2px; bottom: -2px; width: 2px; background: var(--texto); opacity: .5; }
+.pensando { display: inline-flex; gap: 6px; align-items: center; color: var(--roxo); font-size: 12.5px; }
+.pensando::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* ---------- cartão da IA local (barra lateral) ---------- */
+.ia { margin-top: auto; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel-2); padding: 12px; font-size: 12.5px; }
+.ia .cab-ia { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ia .luz { width: 9px; height: 9px; border-radius: 50%; background: var(--suave); flex-shrink: 0; }
+.ia.online .luz { background: var(--verde); box-shadow: 0 0 0 3px var(--verde-fundo); }
+.ia.ocupada .luz { background: var(--roxo); animation: pulso 1.2s infinite; }
+.ia.offline .luz { background: var(--vermelho); }
+.ia .modelos { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.ia .modelo { display: flex; justify-content: space-between; gap: 6px; }
+.ia .modelo span:last-child { color: var(--suave); }
+.ia .modelo .mem { color: var(--verde); }
+.ia h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.ia ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
+.ia li { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; }
+.ia li .h { color: var(--suave); font-variant-numeric: tabular-nums; }
+.ia li .d { color: var(--suave); grid-column: 2; font-size: 11.5px; }
+.ia li.falhou .t, .ia li.recusada .t { color: var(--vermelho); }
+.ia .erro-ia { color: var(--vermelho); margin-top: 6px; }
+
+/* ---------- ficha ---------- */
+.ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.dados div { background: var(--painel-2); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; }
+.dados small { display: block; color: var(--suave); font-size: 11.5px; }
+.rascunho { background: var(--painel-2); border: 1px solid var(--linha); border-left: 3px solid var(--roxo); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
+.rascunho.plano_b { border-left-color: var(--ambar); }
+.cronometro { font-variant-numeric: tabular-nums; }
+
+/* ---------- sobre ---------- */
+.frentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.frente { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.frente .estado { font-size: 12px; color: var(--suave); }
+.principio { display: flex; gap: 18px; align-items: center; padding: 18px 20px; margin-bottom: 18px; background: var(--cobalto); color: #fff; border-radius: var(--raio); }
+.principio h2 { font-size: 20px; }
+.principio p { opacity: .9; }
+
+@media (max-width: 1100px) {
+  .grade-2, .grade-meio { grid-template-columns: 1fr; }
+  .frentes, .exemplos { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .lateral { position: static; height: auto; }
+  .principal { padding: 20px 16px 40px; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .frentes, .exemplos, .dados { grid-template-columns: 1fr; }
+  .msg { grid-template-columns: 1fr; }
+  .topo { flex-direction: column; }
+}
 </style>
-</head><body>
+</head>
+<body>
+<div class="app">
+  <aside class="lateral">
+    <div class="marca"><div class="logo">⇄</div><div>Conciliador de acesso<small>Protótipo · desafio SpeakJourney</small></div></div>
+    <nav aria-label="Seções">
+      <div class="grupo">Operação</div>
+      <button data-pag="visao"><span class="ic">◧</span>Visão geral<span class="cont" id="nav-pend">–</span></button>
+      <button data-pag="avisos"><span class="ic">↯</span>Avisos de venda</button>
+      <button data-pag="ficha"><span class="ic">☰</span>Ficha do aluno</button>
+      <div class="grupo">Inteligência</div>
+      <button data-pag="suporte"><span class="ic">✉</span>Triagem do suporte</button>
+      <button data-pag="nivel"><span class="ic">▲</span>Nível do aluno</button>
+      <button data-pag="metricas"><span class="ic">◔</span>Avaliação dos modelos</button>
+      <div class="grupo">Sobre</div>
+      <button data-pag="sobre"><span class="ic">?</span>Como funciona</button>
+    </nav>
 
-<header><div class="w">
-  <div><h1>Conciliador de acesso</h1></div>
-  <p>Cruza vendas das três plataformas, a planilha de ofertas e a comunidade. As regras decidem; a IA só lê texto livre e formato novo. Dados fictícios do enunciado, com data de referência 03/12/2026.</p>
-  <div class="kpis">
-    <div class="kpi"><b id="k1">–</b><span>pagantes sem acesso</span></div>
-    <div class="kpi"><b id="k2">–</b><span>acessos indevidos</span></div>
-    <div class="kpi"><b id="k3">–</b><span>ofertas sem cadastro</span></div>
-    <div class="kpi"><b id="k4">–</b><span>alunos em risco de abandono</span></div>
-  </div>
-  <div class="ai" id="aiState">Conectando à API…</div>
-</div></header>
+    <section class="ia" id="ia" aria-live="polite">
+      <div class="cab-ia"><span class="luz"></span><span id="ia-titulo">IA local · verificando…</span></div>
+      <div class="modelos" id="ia-modelos"></div>
+      <div id="ia-erro" class="erro-ia oculto"></div>
+      <h4>Atividade da IA</h4>
+      <ul id="ia-atividade"><li class="vazio">Nenhuma chamada ainda.</li></ul>
+    </section>
+  </aside>
 
-<nav class="tabs" aria-label="Seções"><div class="w" role="tablist">
-  <button role="tab" data-t="ia" aria-selected="true">IA em todas as frentes</button>
-  <button role="tab" data-t="metricas" aria-selected="false">Métricas</button>
-  <button role="tab" data-t="acoes" aria-selected="false">Painel de ações</button>
-  <button role="tab" data-t="avisos" aria-selected="false">Entrada de avisos</button>
-  <button role="tab" data-t="ficha" aria-selected="false">Ficha do aluno</button>
-  <button role="tab" data-t="nivel" aria-selected="false">Nível</button>
-  <button role="tab" data-t="como" aria-selected="false">Como funciona</button>
-</div></nav>
+  <main class="principal">
+    <!-- ================= VISÃO GERAL ================= -->
+    <section data-secao="visao">
+      <div class="topo">
+        <div><h1>Visão geral</h1><p class="sub">Vendas das 3 plataformas × planilha de ofertas × comunidade, conferidas pela regra. Nada é aplicado sem um clique, e toda ação fica na auditoria.</p></div>
+        <div class="acoes-topo"><span class="chip-data" id="hoje">hoje: –</span><button class="btn peq" id="btn-reset">Recomeçar cenário</button><button class="btn peq" id="btn-tema" title="Alternar tema">◐</button></div>
+      </div>
+      <div class="kpis">
+        <div class="cartao kpi alerta"><div class="rot">Pagaram e estão sem acesso</div><div class="val" id="k-pag">–</div><div class="dica">receita que vira reclamação</div></div>
+        <div class="cartao kpi atencao"><div class="rot">Acessos indevidos</div><div class="val" id="k-ind">–</div><div class="dica">reembolsados ou vencidos</div></div>
+        <div class="cartao kpi info"><div class="rot">Ofertas fora da planilha</div><div class="val" id="k-of">–</div><div class="dica">bloqueiam quem pagou</div></div>
+        <div class="cartao kpi"><div class="rot">Alunos em risco</div><div class="val" id="k-risco">–</div><div class="dica">sem acessar, podem não renovar</div></div>
+      </div>
+      <div class="grade-2">
+        <div class="cartao"><div class="cab"><div><h2>O que fazer agora</h2><p>Agrupado por intenção. A ordem já respeita as dependências (oferta antes de liberar).</p></div><span class="selo regra">origem: regra</span></div><div class="corpo" id="acoes"></div></div>
+        <div class="cartao"><div class="cab"><div><h2>Auditoria</h2><p>Aplicadas e recusadas, com motivo.</p></div></div><div class="corpo"><ul class="linha-tempo" id="auditoria"></ul></div></div>
+      </div>
+    </section>
 
-<main><div class="w">
+    <!-- ================= AVISOS ================= -->
+    <section data-secao="avisos" class="oculto">
+      <div class="topo"><div><h1>Avisos de venda</h1><p class="sub">Cada plataforma manda o aviso num formato. Os formatos conhecidos (A e B, anexo E) são lidos por regra. Um formato novo é traduzido pela IA local, e a regra confere cada valor no aviso original antes de gravar.</p></div></div>
+      <div class="grade-meio">
+        <div class="cartao"><div class="cab"><div><h2>Enviar um aviso</h2><p>Escolha um exemplo ou cole o seu.</p></div></div>
+          <div class="corpo">
+            <div class="exemplos" id="exemplos-aviso"></div>
+            <label class="rotulo" for="aviso-json">Conteúdo do aviso (JSON)</label>
+            <textarea id="aviso-json" class="json" spellcheck="false"></textarea>
+            <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-aviso">Enviar aviso</button><span id="aviso-status" class="pensando oculto">processando…</span></div>
+          </div>
+        </div>
+        <div class="cartao"><div class="cab"><div><h2>O que aconteceu</h2><p>Etapa por etapa, com quem decidiu cada uma.</p></div></div><div class="corpo" id="aviso-resultado"><p class="vazio">Envie um aviso para ver o caminho dele.</p></div></div>
+      </div>
+    </section>
 
-<section id="ia" role="tabpanel">
-  <h2>Onde a IA entra, e onde não entra</h2>
-  <p class="lede">São seis frentes de IA, cada uma com um estado honesto. <b>Implementado</b>: roda aqui. <b>Plano B</b>: roda aqui com regras no lugar do modelo, e a tela mostra essa diferença. <b>Ideia</b>: não construído ainda. Com uma chave da API, as frentes de plano B passam a usar o modelo sem mudar a interface.</p>
-  <div class="note" id="iaEstado" style="margin-bottom:14px"></div>
+    <!-- ================= FICHA ================= -->
+    <section data-secao="ficha" class="oculto">
+      <div class="topo"><div><h1>Ficha do aluno</h1><p class="sub">Uma tela no lugar de três sistemas: compra, comunidade e pendências. O rascunho de resposta é escrito pela IA local com o mínimo de dados (LGPD) e conferido por um juiz de regras antes de chegar a uma pessoa.</p></div></div>
+      <div class="cartao" style="margin-bottom:18px"><div class="corpo"><div class="linha-form"><input type="search" id="busca" placeholder="Nome, e-mail ou telefone (ex.: Elisa, gabi.costa@exemplo.com)"><button class="btn primario" id="btn-busca">Buscar</button></div><div id="busca-res" style="margin-top:10px"></div></div></div>
+      <div class="grade-meio" id="ficha-area"></div>
+    </section>
 
-  <div class="cards">
-    <article class="card"><span class="tag ok">Implementado</span><h3>1. Filtro de risco</h3>
-      <p>Reembolso, cancelamento e cobrança vão direto para humano, antes de qualquer modelo. É código, não pedido ao modelo.</p></article>
-    <article class="card"><span class="tag plano">Plano B · pronto para o modelo</span><h3>2. Classificação de suporte</h3>
-      <p>Seis categorias, saída em JSON com confiança. Confiança abaixo de 70% ou assunto financeiro vai para pessoa.</p></article>
-    <article class="card"><span class="tag plano">Plano B · pronto para o modelo</span><h3>3. Tradução de formato novo</h3>
-      <p>Aviso de formato desconhecido é traduzido para o formato único. A regra valida o resultado antes de gravar.</p></article>
-    <article class="card"><span class="tag ok">Implementado</span><h3>4. Juiz da resposta</h3>
-      <p>Confere datas, IDs de compra e ações que o texto diz ter feito. Reprovada, a resposta não sai. Teste abaixo.</p></article>
-    <article class="card"><span class="tag plano">Plano B · pronto para o modelo</span><h3>5. Sugestão de nível</h3>
-      <p>Lê a autoavaliação e sugere nível com confiança. Confiança alta muda de turma; baixa vai para o professor.</p></article>
-    <article class="card"><span class="tag ideia">Ideia · não construído</span><h3>6. Chatbot de atendimento</h3>
-      <p>Agente com ferramentas: buscar a ficha, ver o status de acesso e pedir liberação. A liberação passa pelas mesmas regras, e nada é enviado sem aprovação.</p></article>
-  </div>
+    <!-- ================= SUPORTE ================= -->
+    <section data-secao="suporte" class="oculto">
+      <div class="topo"><div><h1>Triagem do suporte</h1><p class="sub">A IA local lê cada mensagem e diz o assunto e a confiança. A regra decide o destino: o agente só recebe com confiança ≥ 70% e fora do financeiro. Reembolso, cobrança e cancelamento da compra vão direto para uma pessoa, antes de qualquer modelo.</p></div></div>
+      <div class="grade-2">
+        <div class="cartao"><div class="cab"><div><h2>Caixa de entrada</h2><p>8 mensagens de exemplo (inventadas) no espírito dos motivos de contato do enunciado.</p></div><button class="btn primario" id="btn-caixa">Classificar com a IA local</button></div><div class="corpo" id="caixa"></div></div>
+        <div class="pilha">
+          <div class="cartao"><div class="cab"><div><h2>Teste uma mensagem</h2><p>Compare a IA local com os planos B.</p></div></div>
+            <div class="corpo">
+              <textarea id="teste-msg" rows="3">Estou no grupo errado e não vejo a aula do meu nível</textarea>
+              <div class="linha-form" style="margin-top:10px;justify-content:space-between">
+                <div class="segmentos" id="modo-classif"><button data-modo="auto" aria-pressed="true">IA local</button><button data-modo="palavras">Palavras-chave</button><button data-modo="classico">TF-IDF</button></div>
+                <button class="btn primario" id="btn-teste">Classificar</button>
+              </div>
+              <div id="teste-res" style="margin-top:14px"></div>
+            </div>
+          </div>
+          <div class="cartao"><div class="corpo" id="resumo-caixa"><p class="vazio">O resumo da triagem aparece aqui.</p></div></div>
+        </div>
+      </div>
+    </section>
 
-  <h3 class="sub">Fluxo de cada mensagem</h3>
-  <div class="flow">
-    <div><b>1. Filtro</b><span>Termo de risco vai para humano sem IA.</span></div>
-    <div><b>2. Classifica</b><span>Modelo devolve categoria e confiança em JSON, validado.</span></div>
-    <div><b>3. Decide destino</b><span>Regra: financeiro ou confiança &lt; 70% vai para pessoa.</span></div>
-    <div><b>4. Responde</b><span>Agente sugere texto a partir da ficha, sem inventar dados.</span></div>
-    <div><b>5. Juiz</b><span>Checa a resposta contra a ficha. Reprovou, volta para pessoa.</span></div>
-    <div><b>6. Aprova e registra</b><span>Uma pessoa aprova. Só depois de medir, a fila de baixo risco pode enviar sozinha.</span></div>
-  </div>
+    <!-- ================= NÍVEL ================= -->
+    <section data-secao="nivel" class="oculto">
+      <div class="topo"><div><h1>Nível do aluno</h1><p class="sub">Hoje todos entram como Básico, a fila do teste leva 3 semanas e 60% nunca são avaliados. A IA local lê a autoavaliação em texto livre e sugere o nível na hora. Se divergir dois níveis da regra, vale a regra, e o professor confirma na primeira aula.</p></div><button class="btn primario" id="btn-fila-ia">Sugerir a fila toda com IA</button></div>
+      <div class="cartao" style="margin-bottom:18px"><div class="cab"><div><h2>Fila de avaliação (anexo D)</h2><p>Sugestão da regra (instantânea) ao lado da IA local (qwen2.5:7b em CPU: cerca de 30 a 90 s por aluno).</p></div></div><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Aluno</th><th>Pediu em</th><th>Autoavaliação</th><th>Hoje</th><th>Regra</th><th>IA local</th></tr></thead><tbody id="fila"></tbody></table></div></div>
+      <div class="cartao"><div class="cab"><div><h2>Teste uma autoavaliação</h2></div></div><div class="corpo">
+        <textarea id="nivel-txt" rows="2">Leio bem e faço reuniões em inglês, mas ainda erro na gramática</textarea>
+        <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-nivel">Sugerir nível</button></div>
+        <div id="nivel-res" style="margin-top:14px"></div>
+      </div></div>
+    </section>
 
-  <h3 class="sub">Caixa de entrada (exemplo)</h3>
-  <div class="scroll"><table id="tIA"><thead><tr><th>Mensagem</th><th>Categoria</th><th>Confiança</th><th>Destino</th><th>Quem decidiu</th></tr></thead><tbody></tbody></table></div>
+    <!-- ================= MÉTRICAS ================= -->
+    <section data-secao="metricas" class="oculto">
+      <div class="topo"><div><h1>Avaliação dos modelos</h1><p class="sub">As mesmas 30 mensagens rotuladas passam pelas três abordagens. O gate da CI exige acurácia ≥ 85%, 100% do financeiro com uma pessoa e zero erros entregues ao agente.</p></div></div>
+      <p class="aviso-dados" id="met-aviso" style="margin-bottom:14px"></p>
+      <div class="cartao" style="margin-bottom:18px"><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Abordagem</th><th class="num-dir">Acurácia</th><th class="num-dir">Financeiro → pessoa</th><th class="num-dir">Erros no agente</th><th class="num-dir">Automação</th><th class="num-dir">Latência média</th><th>Passa no gate</th></tr></thead><tbody id="met-tabela"></tbody></table></div></div>
+      <div class="cartao"><div class="cab"><div><h2>Onde a IA local errou</h2><p>Erros do modelo no conjunto de avaliação (quando a medição foi rodada).</p></div></div><div class="corpo" id="met-erros"></div></div>
+    </section>
 
-  <h3 class="sub">Testar o juiz</h3>
-  <p class="lede">Cole uma resposta para um aluno. O juiz compara com a ficha antes de qualquer envio. Tente um texto com outra data ou com "já liberei o acesso".</p>
-  <div class="grid2">
-    <div>
-      <label class="note" for="jEmail">Aluno (e-mail, nome ou telefone)</label>
-      <input id="jEmail" value="gabi" style="margin-bottom:10px">
-      <label class="note" for="jTexto">Resposta a testar</label>
-      <textarea id="jTexto">Oi Gabi! Sua compra V007 começou em 24/11/2026. Já liberei seu acesso ao grupo.</textarea>
-      <div style="margin-top:10px"><button class="p" id="jRodar">Rodar o juiz</button></div>
-    </div>
-    <div id="jOut"><p class="note">O resultado aparece aqui.</p></div>
-  </div>
-
-  <h3 class="sub">Custo e qualidade</h3>
-  <div class="scroll"><table>
-    <thead><tr><th>Tarefa</th><th>Modelo sugerido</th><th>Por quê</th><th>Custo estimado</th></tr></thead>
-    <tbody>
-      <tr><td>Classificar mensagem e traduzir formato</td><td>Haiku 5.5</td><td>Tarefa curta, alto volume; o mais barato.</td><td>Cerca de US$1/mês no volume de suporte</td></tr>
-      <tr><td>Redigir resposta ao aluno</td><td>Sonnet 5.5</td><td>Precisa de tom e cuidado com fatos; a resposta é revisada.</td><td>Cerca de US$18/mês se tudo passasse por ele</td></tr>
-      <tr><td>Juiz (calibrado contra a atendente)</td><td>Haiku 5.5, subindo para Sonnet se a concordância cair</td><td>Só vale se concordar com a pessoa.</td><td>Estimativa a medir</td></tr>
-    </tbody></table></div>
-  <p class="note">Preços de referência por milhão de tokens: Haiku 5.5 US$0,10 entrada e US$0,50 saída; Sonnet 5.5 US$2 e US$10; Opus 5.5 US$4 e US$20. Os valores de custo são estimativas do plano, não medições.</p>
-
-  <div class="cols" style="margin-top:24px">
-    <div><h3>Como medir (ainda não medido)</h3><ul>
-      <li>Precisão e recall por categoria, num conjunto de mensagens rotuladas por uma pessoa.</li>
-      <li>Recall de financeiro e reembolso perto de 100%: erro aí custa dinheiro.</li>
-      <li>Concordância do juiz com a atendente antes de qualquer envio automático.</li>
-      <li>Observabilidade (Langfuse): cada chamada com custo, latência e versão do prompt.</li>
-    </ul></div>
-    <div><h3>Regras para usar a IA com segurança</h3><ul>
-      <li>Prompt primeiro. Ajuste fino só depois de meses de produção e milhares de mensagens rotuladas.</li>
-      <li>Saída em JSON com esquema; campo fora do esquema reprova a resposta.</li>
-      <li>Dados de aluno só o necessário para a tarefa (LGPD).</li>
-      <li>Duas a quatro semanas em modo sombra: a IA sugere, a pessoa responde, e medimos a concordância.</li>
-      <li>Busca vetorial só para a base de conhecimento do curso, nunca para dados do aluno, que mudam e exigem consulta exata.</li>
-    </ul></div>
-  </div>
-
-  <h3 class="sub">Ideia para depois: chatbot de atendimento</h3>
-  <p class="lede">Não está construído. Seria o agente que conversa com o aluno, com ferramentas: <code>buscar_ficha</code>, <code>status_acesso</code> e <code>liberar_acesso</code>. A ferramenta de liberação roda as mesmas regras desta tela, então o modelo não decide acesso. Antes de existir, a caixa desta aba precisaria de métricas boas por categoria.</p>
-</section>
-
-<section id="metricas" role="tabpanel" hidden>
-  <h2>Algoritmo de classificação e métricas</h2>
-  <p class="lede">O classificador é um pipeline com quatro passos. Cada passo pode ser medido separadamente, e é isso que esta aba faz.</p>
-  <div class="flow">
-    <div><b>1. Filtro de risco</b><span>Regex para reembolso, cancelamento, cobrança, estorno, processo. Vai para pessoa sem consultar o modelo.</span></div>
-    <div><b>2. Classificação</b><span>Seis categorias, saída JSON com categoria e confiança. Plano B: palavras-chave com confiança fixa de 0,55.</span></div>
-    <div><b>3. Limiar</b><span>Agente só com confiança de 70% ou mais e assunto fora de financeiro. Abaixo disso, pessoa.</span></div>
-    <div><b>4. Medição</b><span>Conjunto rotulado, precisão e recall por categoria, matriz de confusão e taxa de automação.</span></div>
-  </div>
-
-  <div class="note" id="mAviso" style="margin:8px 0 16px"></div>
-  <div class="cards" id="mCards"></div>
-
-  <h3 class="sub">Por categoria</h3>
-  <div class="scroll"><table id="mCat"><thead><tr><th>Categoria</th><th>Casos reais</th><th>Previstos</th><th>Precisão</th><th>Recall</th><th>F1</th></tr></thead><tbody></tbody></table></div>
-
-  <h3 class="sub">Matriz de confusão</h3>
-  <p class="note">Linhas: rótulo correto. Colunas: o que o classificador previu. A diagonal são os acertos.</p>
-  <div class="scroll"><table id="mMat"></table></div>
-
-  <h3 class="sub">Erros</h3>
-  <div id="mErros"></div>
-
-  <div class="cols" style="margin-top:24px">
-    <div><h3>Como ler os números</h3><ul>
-      <li>Precisão: de tudo que foi colocado numa categoria, quanto estava certo.</li>
-      <li>Recall: de tudo que era da categoria, quanto foi encontrado.</li>
-      <li>Em financeiro, o que importa é o recall: deixar passar um reembolso custa dinheiro.</li>
-      <li>Com 30 casos, cada erro muda a precisão em alguns pontos. São indicações, não estatística.</li>
-    </ul></div>
-    <div><h3>O que falta para números de verdade</h3><ul>
-      <li>Umas 300 mensagens reais, rotuladas por duas pessoas, com concordância medida entre elas.</li>
-      <li>Medir o modelo com o mesmo conjunto, e separar conjunto de teste do de ajuste do prompt.</li>
-      <li>Medir a calibração: a confiança de 70% precisa acertar cerca de 70% das vezes.</li>
-      <li>Custo e latência por mensagem, medidos na chamada real.</li>
-    </ul></div>
-  </div>
-  <p class="note" style="margin-top:16px">O conjunto de 30 mensagens foi inventado e rotulado pelo autor do protótipo, para mostrar o método. Não representa a operação real.</p>
-</section>
-
-<section id="acoes" role="tabpanel" hidden>
-  <h2>O que fazer hoje</h2>
-  <p class="lede">Cada ação traz o motivo e a evidência. Ações de risco e de revisão não se aplicam sozinhas: a API recusa, e isso fica na trilha de auditoria.</p>
-  <div class="bar"><button id="reset">Recomeçar com os dados do enunciado</button></div>
-  <div class="grid2">
-    <div id="lista"></div>
-    <aside class="log"><h3>Trilha de auditoria</h3><p class="note">Tudo o que foi feito, por quem e por quê.</p><ol id="log"></ol></aside>
-  </div>
-</section>
-
-<section id="avisos" role="tabpanel" hidden>
-  <h2>Entrada de avisos das plataformas</h2>
-  <p class="lede">Formatos conhecidos (A e B) passam por regras fixas. Um formato novo vai para a IA, que o traduz para o formato único; sem IA, uma busca por padrões mostra o que encontrou e pede confirmação. Nada é gravado nesse caminho sem validação.</p>
-  <div class="grid2">
-    <div>
-      <div class="chips"><button data-ex="A">Exemplo A · venda aprovada</button><button data-ex="B">Exemplo B · reembolso</button><button data-ex="C">Exemplo C · formato novo</button></div>
-      <p class="note">A e B seguem a forma descrita no enunciado. O C foi inventado para a demonstração, porque o enunciado não mostra o formato da plataforma C.</p>
-      <label for="raw" class="note">Aviso recebido (JSON)</label>
-      <textarea id="raw" rows="12" spellcheck="false"></textarea>
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="p" id="proc">Processar aviso</button></div>
-    </div>
-    <div class="pipe" id="pipe"><p class="note">Escolha um exemplo ou cole um aviso e clique em Processar.</p></div>
-  </div>
-</section>
-
-<section id="ficha" role="tabpanel" hidden>
-  <h2>Ficha única do aluno</h2>
-  <p class="lede">A atendente busca por e-mail, primeiro nome ou telefone e vê compra, acesso, nível e pendências numa tela só. A resposta sugerida passa pelo juiz antes de aparecer como pronta.</p>
-  <div class="bar"><label style="flex:1;display:grid;gap:4px;font-size:14px;color:var(--soft)">Buscar aluno<input id="q" placeholder="e-mail, primeiro nome ou telefone"></label><button class="p" id="buscar">Buscar</button></div>
-  <div class="chips" id="atalhos"></div>
-  <div id="fichaOut"></div>
-</section>
-
-<section id="nivel" role="tabpanel" hidden>
-  <h2>Sugestão de nível</h2>
-  <p class="lede">A fila de avaliação está em 3 semanas e 60% dos alunos nunca foram avaliados. Lemos a autoavaliação e sugerimos um nível com grau de confiança. Confiança alta: muda de turma. Abaixo de 70%: vai para o professor. Hoje a sugestão vem de regras simples; o modelo entraria aqui com o mesmo formato de saída.</p>
-  <div class="bar"><button class="p" id="sugerir">Sugerir níveis</button></div>
-  <div class="scroll"><table id="tNivel"><thead><tr><th>Aluno</th><th>Autoavaliação</th><th>Sugestão</th><th>Confiança</th><th>Próximo passo</th></tr></thead><tbody></tbody></table></div>
-</section>
-
-<section id="como" role="tabpanel" hidden>
-  <h2>Como funciona</h2>
-  <p class="lede">Regras fixas cuidam de tudo o que precisa ser exato. A IA entra só onde há texto livre ou formato imprevisível, e o sistema continua funcionando se ela falhar.</p>
-  <div class="flow">
-    <div><b>1. Recebe</b><span>Avisos das plataformas A, B e C entram por um endereço único.</span></div>
-    <div><b>2. Padroniza</b><span>E-mail em minúsculas, telefone com +55, data única. Formato novo: a IA traduz e a regra valida.</span></div>
-    <div><b>3. Grava</b><span>O mesmo aviso aplicado uma vez só, mesmo que chegue repetido.</span></div>
-    <div><b>4. Concilia</b><span>Vendas × planilha de ofertas × membros, com vencimento calculado.</span></div>
-    <div><b>5. Age</b><span>Liberar e remover só quando a regra confirma; dúvida vai para uma pessoa.</span></div>
-  </div>
-  <div class="cols">
-    <div><h3>Onde a IA entra</h3><ul>
-      <li>Traduzir avisos de formato desconhecido para o formato único, validado antes de gravar.</li>
-      <li>Classificar mensagens de suporte em seis categorias, com confiança.</li>
-      <li>Sugerir o nível pela autoavaliação, com revisão humana abaixo de 70%.</li>
-      <li>Redigir a resposta ao aluno, com o juiz conferindo contra a ficha.</li>
-    </ul></div>
-    <div><h3>Onde a IA não entra</h3><ul>
-      <li>Decidir quem tem direito a acesso: é regra de negócio, precisa ser exata e auditável.</li>
-      <li>Calcular vencimentos, reembolsos e duplicidades.</li>
-      <li>Liberar alguém cuja oferta não está cadastrada, ou remover sem registro na trilha.</li>
-    </ul></div>
-    <div><h3>Para produção</h3><ul>
-      <li>Webhooks em tempo real no lugar da cópia diária, com nova tentativa quando um aviso falha.</li>
-      <li>Planilha de ofertas trocada por cadastro com validação: venda de oferta desconhecida gera alerta na hora.</li>
-      <li>Banco PostgreSQL no lugar do SQLite, com a mesma camada de regras.</li>
-    </ul></div>
-  </div>
-</section>
-
-</div></main>
-
-<div class="toast" id="toast" role="status" hidden></div>
+    <!-- ================= SOBRE ================= -->
+    <section data-secao="sobre" class="oculto">
+      <div class="topo"><div><h1>Como funciona</h1><p class="sub">Seis frentes de IA, com o estado real de cada uma. Toda saída mostra a origem: <span class="selo regra">regra</span> <span class="selo modelo">IA local</span> <span class="selo plano_b">plano B</span></p></div></div>
+      <div class="principio"><div style="font-size:34px">⚖</div><div><h2>O LLM lê, a regra decide.</h2><p>O modelo entra onde há texto livre ou formato imprevisível. Liberar, remover, vencer, reembolsar e encaminhar são decisões de código testado. Se o modelo falhar, sempre há um plano B.</p></div></div>
+      <div class="frentes" id="frentes"></div>
+    </section>
+  </main>
+</div>
 
 <script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtData = iso => iso ? iso.split('-').reverse().join('/') : '–';
+// ---------------------------------------------------------------- utilidades
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const pct = v => v == null ? "–" : `${Math.round(v * 100)}%`;
+const br = iso => iso ? iso.slice(0, 10).split("-").reverse().join("/") : "–";
+const ORIGEM = { regra: "regra", modelo: "IA local", plano_b: "plano B" };
+const selo = o => o ? `<span class="selo ${esc(o)}">${esc(ORIGEM[o] || o)}</span>` : `<span class="selo neutro">ideia</span>`;
+const CATEG = { acesso: "Acesso", aula_ao_vivo: "Aula ao vivo", nivel: "Nível", financeiro: "Financeiro", conteudo: "Conteúdo", outros: "Outros" };
+let emVoo = 0;
 
-async function api(path, opts = {}) {
-  const r = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.detail || 'erro'), { status: r.status });
-  return j;
+async function api(caminho, corpo, metodo) {
+  emVoo++; pintarOcupada();
+  try {
+    const r = await fetch(caminho, corpo === undefined ? { method: metodo || "GET" } :
+      { method: metodo || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const dados = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, dados };
+  } finally { emVoo--; pintarOcupada(); atualizarAtividade(); }
 }
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3800);
+const detalhe = d => typeof d?.detail === "string" ? d.detail : d?.detail?.motivo || JSON.stringify(d?.detail ?? d);
+
+function etapa(n, estado, titulo, origem, det) {
+  return `<li class="etapa ${estado}"><div class="num">${estado === "feita" ? "✓" : estado === "falhou" ? "✕" : n}</div>
+    <div><div class="cab-etapa"><h3>${titulo}</h3>${origem ? selo(origem) : ""}</div>${det ? `<div class="det">${det}</div>` : ""}</div></li>`;
 }
 
-// ---------- abas ----------
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.t);
+// ---------------------------------------------------------------- navegação
+function ir(pag) {
+  $$("[data-secao]").forEach(s => s.classList.toggle("oculto", s.dataset.secao !== pag));
+  $$("nav button").forEach(b => { if (b.dataset.pag !== pag) b.removeAttribute("aria-current"); else b.setAttribute("aria-current", "page"); });
+  if (location.hash !== "#" + pag) history.replaceState(null, "", "#" + pag);
+  ({ visao: carregarPainel, suporte: carregarCaixa, nivel: carregarFila, metricas: carregarMetricas, sobre: carregarFrentes, avisos: montarExemplos })[pag]?.();
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => ir(b.dataset.pag)));
+
+$("#btn-tema").addEventListener("click", () => {
+  const r = document.documentElement, escuro = matchMedia("(prefers-color-scheme: dark)").matches;
+  const atual = r.dataset.theme || (escuro ? "dark" : "light");
+  r.dataset.theme = atual === "dark" ? "light" : "dark";
 });
 
-// ---------- painel ----------
-const ROTULO = {
-  cadastrar_oferta: 'Cadastrar oferta', liberar_bloqueado: 'Liberar (oferta sem cadastro)', liberar: 'Liberar acesso',
-  remover: 'Remover acesso', vincular_email: 'Vincular e-mail', revisar: 'Revisar (humano)', risco: 'Contatar (risco)'
-};
-const NAO_APLICA = new Set(['revisar', 'risco']);
+// ---------------------------------------------------------------- IA local (barra lateral)
+let iaStatus = null;
+function pintarOcupada() {
+  const c = $("#ia"); if (!iaStatus) return;
+  c.classList.toggle("ocupada", emVoo > 0 && iaStatus.disponivel);
+}
+async function atualizarStatus() {
+  try { iaStatus = await (await fetch("/api/llm/status")).json(); } catch { iaStatus = { disponivel: false, erro: "Servidor fora do ar." }; }
+  const c = $("#ia");
+  c.classList.toggle("online", !!iaStatus.disponivel);
+  c.classList.toggle("offline", !iaStatus.disponivel);
+  $("#ia-titulo").textContent = iaStatus.disponivel ? "IA local · Ollama online" : "IA local · desligada";
+  const carregado = n => (iaStatus.carregados || []).find(m => m.nome === n);
+  const linha = (n, papel) => {
+    if (!n) return "";
+    const c2 = carregado(n), inst = (iaStatus.instalados || []).includes(n);
+    const onde = c2 ? `<span class="mem">na memória · ${c2.processador}</span>` : inst ? "instalado" : "não instalado";
+    return `<div class="modelo"><span><b>${esc(n)}</b><br><span style="color:var(--suave)">${papel}</span></span><span>${onde}</span></div>`;
+  };
+  $("#ia-modelos").innerHTML = linha(iaStatus.modelo_rapido, "triagem, avisos") + linha(iaStatus.modelo_redacao, "rascunhos, nível");
+  $("#ia-erro").classList.toggle("oculto", !iaStatus.erro);
+  $("#ia-erro").textContent = iaStatus.erro ? `${iaStatus.erro} Os planos B por regra assumem.` : "";
+  pintarOcupada();
+}
+async function atualizarAtividade() {
+  let d; try { d = await (await fetch("/api/llm/atividade")).json(); } catch { return; }
+  const ch = d.chamadas || [];
+  $("#ia-atividade").innerHTML = ch.length ? ch.slice(0, 12).map(c => `<li class="${c.resultado === "respondeu" ? "" : c.resultado.includes("recusada") ? "recusada" : "falhou"}">
+    <span class="h">${esc(c.quando)}</span><span class="t">${esc(c.tarefa)} · ${esc(c.resultado)}</span>
+    <span class="d">${esc(c.modelo)} · ${c.latencia_ms != null ? (c.latencia_ms / 1000).toFixed(1) + " s" : ""}${c.tokens_entrada ? ` · ${c.tokens_entrada}→${c.tokens_saida} tokens` : ""}</span></li>`).join("")
+    : `<li class="vazio">Nenhuma chamada ainda.</li>`;
+}
 
-async function painel() {
-  try {
-    const p = await api('/api/painel');
-    const r = p.resumo;
-    $('#k1').textContent = r.semAcesso; $('#k2').textContent = r.acessoIndevido;
-    $('#k3').textContent = r.ofertasSemCadastro; $('#k4').textContent = r.emRisco;
-    $('#aiState').textContent = p.llm ? 'IA: ativa (classificação de texto livre)' : 'IA: desligada. As regras funcionam sozinhas; os textos livres vão para pessoa.';
-    const lista = $('#lista');
-    if (!p.acoes.length) { lista.innerHTML = '<p class="note">Nada a fazer hoje. Todos os pagantes têm acesso.</p>'; }
-    lista.innerHTML = p.acoes.map(a => `
-      <article class="card">
-        <span class="tag t-${a.tipo}">${esc(ROTULO[a.tipo] || a.tipo)}</span>
-        <h3>${esc(a.titulo || a.aluno || a.oferta)}</h3>
-        <p>${esc(a.motivo || '')}</p>
-        <div class="row">
-          ${NAO_APLICA.has(a.tipo)
-            ? '<span class="note">Não se aplica sozinha: exige uma pessoa.</span>'
-            : `<button class="p" data-aplicar="${esc(a.id)}"${a.tipo === 'cadastrar_oferta' ? ' data-oferta="1"' : ''}>${a.tipo === 'cadastrar_oferta' ? 'Cadastrar oferta' : 'Aplicar'}</button>`}
-        </div>
-      </article>`).join('');
-    lista.querySelectorAll('[data-aplicar]').forEach(b => b.onclick = () => aplicar(b.dataset.aplicar, b.dataset.oferta === '1'));
-  } catch (e) {
-    $('#aiState').textContent = 'Não consegui falar com a API. Rode o servidor (veja o README) e recarregue.';
-    $('#aiState').classList.add('err');
+// ---------------------------------------------------------------- visão geral
+const GRUPOS = [
+  { nome: "Liberar quem pagou", cor: "var(--vermelho)", tipos: ["cadastrar_oferta", "liberar_bloqueado", "liberar", "vincular_email"] },
+  { nome: "Tirar acesso indevido", cor: "var(--ambar)", tipos: ["remover"] },
+  { nome: "Uma pessoa decide", cor: "var(--suave)", tipos: ["revisar", "risco"] },
+];
+const ORDEM_TIPO = ["cadastrar_oferta", "liberar_bloqueado", "liberar", "vincular_email", "remover", "revisar", "risco"];
+const EV_ROT = { id_venda: "venda", oferta: "oferta", data_compra: "compra", vencimento: "vence", plataforma: "plataforma", membro: "comunidade", similaridade: "similaridade", ultimo_acesso: "último acesso", status: "status", grupo: "grupo" };
+
+function pintarPainel(p) {
+  $("#hoje").textContent = "hoje: " + br(p.hoje);
+  const r = p.resumo;
+  $("#k-pag").textContent = r.pagantes_sem_acesso; $("#k-ind").textContent = r.acessos_indevidos;
+  $("#k-of").textContent = r.ofertas_sem_cadastro; $("#k-risco").textContent = r.alunos_em_risco;
+  $("#nav-pend").textContent = r.total;
+  const html = GRUPOS.map(g => {
+    const lista = p.acoes.filter(a => g.tipos.includes(a.tipo)).sort((a, b) => ORDEM_TIPO.indexOf(a.tipo) - ORDEM_TIPO.indexOf(b.tipo));
+    if (!lista.length) return "";
+    return `<div class="grupo-acoes"><div class="titulo-grupo"><span class="barra" style="background:${g.cor}"></span><h3>${g.nome}</h3><span class="selo neutro">${lista.length}</span></div>
+      ${lista.map(a => {
+        const ev = Object.entries(a.evidencia).filter(([k, v]) => EV_ROT[k] && v != null && typeof v !== "object")
+          .map(([k, v]) => `<span>${EV_ROT[k]}: ${esc(/^\d{4}-\d{2}-\d{2}$/.test(v) ? br(v) : v)}</span>`).join("");
+        return `<div class="acao" data-id="${esc(a.id)}"><div class="t">${esc(a.titulo)}</div><div class="m">${esc(a.motivo)}</div><div class="ev">${ev}</div>
+          <div class="lado">${a.aplicavel ? `<button class="btn ${a.tipo === "liberar_bloqueado" ? "" : "primario"} peq" data-aplicar="${esc(a.id)}">Aplicar</button>` : `<span class="selo neutro">só leitura</span>`}<span class="msg-acao"></span></div></div>`;
+      }).join("")}</div>`;
+  }).join("");
+  $("#acoes").innerHTML = html || `<p class="vazio">Tudo conciliado. Nenhuma pendência.</p>`;
+}
+async function carregarPainel() {
+  const r = await api("/api/painel"); if (r.ok) pintarPainel(r.dados);
+  carregarAuditoria();
+}
+async function carregarAuditoria() {
+  const r = await api("/api/auditoria?limite=30");
+  const regs = r.dados.registros || [];
+  $("#auditoria").innerHTML = regs.length ? regs.map(g => `<li><span class="ponto ${esc(g.resultado)}"></span><div>
+    <div><b>${esc(g.resultado)}</b> · ${esc(g.alvo || g.tipo)}</div>
+    <div class="q">${esc(g.quando.replace("T", " ").slice(0, 19))}${g.detalhe?.motivo ? " · " + esc(g.detalhe.motivo) : ""}${g.detalhe?.origem ? " · origem: " + esc(ORIGEM[g.detalhe.origem] || g.detalhe.origem) : ""}</div></div></li>`).join("")
+    : `<li class="vazio" style="display:block">Nenhuma ação aplicada ainda.</li>`;
+}
+$("#acoes").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-aplicar]"); if (!b) return;
+  const caixa = b.closest(".acao"), msg = $(".msg-acao", caixa);
+  b.disabled = true;
+  const r = await api("/api/acoes/aplicar", { id: b.dataset.aplicar });
+  if (r.ok) {
+    caixa.classList.add("feita"); msg.className = "msg-acao ok"; msg.textContent = "Aplicada.";
+    setTimeout(() => { pintarPainel(r.dados.painel); carregarAuditoria(); }, 650);
+  } else {
+    b.disabled = false; msg.className = "msg-acao erro"; msg.textContent = detalhe(r.dados); carregarAuditoria();
   }
-}
+});
+$("#btn-reset").addEventListener("click", async () => { const r = await api("/api/reset", {}); if (r.ok) { pintarPainel(r.dados.painel); carregarAuditoria(); } });
 
-async function aplicar(id, isOferta) {
-  const extra = isOferta ? { preco: 'R$ 1.497', grupo: 'Turma Janeiro', meses: 12 } : {};
-  try {
-    const r = await api('/api/acoes/aplicar', { method: 'POST', body: { acao_id: id, extra } });
-    toast('Ação aplicada e registrada na trilha.');
-    await Promise.all([painel(), auditoria()]);
-    return r;
-  } catch (e) {
-    toast(e.message === 'erro' ? 'Não foi possível aplicar.' : e.message);
-    await painel();
+// ---------------------------------------------------------------- avisos
+const EXEMPLOS = [
+  { nome: "Plataforma A · aprovada", nota: "anexo E (e-mail com espaço e maiúsculas)", plat: "A", json: { event: "PURCHASE_APPROVED", data: { transaction: "V005", approved_at: "2026-11-23T14:02:11-03:00", product: { offer_name: "Oferta Janeiro" }, buyer: { name: "Elisa Rocha", email: "Elisa.Rocha@exemplo.com ", phone: "+5541999990005" } } } },
+  { nome: "Plataforma B · reembolso", nota: "anexo E (data dd/mm/aaaa hh:mm)", plat: "B", json: { tipo: "reembolso", id_venda: "V010", data_evento: "28/11/2026 10:15", oferta: "Programa Anual", cliente: { nome: "Julia Ramos", email: "julia.ramos@exemplo.com", telefone: "41999990010" } } },
+  { nome: "Plataforma C · formato novo", nota: "inventado: o enunciado não traz exemplo", plat: "C", json: { pedido: "V014", situacao: "PAGO", produto: "Programa Anual", quando: "2026/12/02", total: "1.497,00", comprador: { nome: "Rafael Torres", email: "Rafael.Torres@exemplo.com ", celular: "41 99777-1234" } } },
+];
+let exemploAtual = 0;
+function montarExemplos() {
+  $("#exemplos-aviso").innerHTML = EXEMPLOS.map((e, i) => `<button class="exemplo" data-ex="${i}" aria-pressed="${i === exemploAtual}"><b>${e.nome}</b><small>${e.nota}</small></button>`).join("");
+  if (!$("#aviso-json").value) $("#aviso-json").value = JSON.stringify(EXEMPLOS[exemploAtual].json, null, 2);
+}
+$("#exemplos-aviso").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ex]"); if (!b) return;
+  exemploAtual = +b.dataset.ex; $("#aviso-json").value = JSON.stringify(EXEMPLOS[exemploAtual].json, null, 2); montarExemplos();
+});
+$("#btn-aviso").addEventListener("click", async () => {
+  let corpo; try { corpo = JSON.parse($("#aviso-json").value); } catch { $("#aviso-resultado").innerHTML = `<p class="selo erro">JSON inválido.</p>`; return; }
+  const plat = EXEMPLOS[exemploAtual].plat;
+  $("#aviso-status").classList.remove("oculto"); $("#btn-aviso").disabled = true;
+  $("#aviso-resultado").innerHTML = `<ol class="pipeline">${etapa(1, "rodando", "Reconhecer o formato", "regra", "conferindo…")}</ol>`;
+  const r = await api(`/api/webhooks?plataforma=${plat}`, corpo);
+  $("#aviso-status").classList.add("oculto"); $("#btn-aviso").disabled = false;
+  const d = r.dados, det = d.detail || {};
+  let et = [];
+  if (r.ok && d.origem === "regra") {
+    et.push(etapa(1, "feita", "Formato reconhecido", "regra", `Plataforma <b>${esc(d.via)}</b>: lido por regra, sem IA.`));
+    et.push(etapa(2, "pulada", "Tradução pela IA", null, "Não precisou."));
+  } else if (r.ok) {
+    et.push(etapa(1, "feita", "Formato desconhecido", "regra", "Nenhum parser conhecido serve. Vai para a IA local."));
+    et.push(etapa(2, "feita", "IA local traduziu o aviso", "modelo", `${esc(d.meta?.modelo)} · ${(d.meta?.latencia_ms / 1000).toFixed(1)} s · ${d.meta?.tokens_entrada}→${d.meta?.tokens_saida} tokens`));
+    et.push(etapa(3, "feita", "Regra conferiu no original", "regra", "E-mail, ID da venda, oferta e data aparecem no aviso. Nada inventado."));
+  } else if (det.sugestao_plano_b) {
+    et.push(etapa(1, "feita", "Formato desconhecido", "regra", "Nenhum parser conhecido serve."));
+    et.push(etapa(2, "falhou", "IA local indisponível", null, esc(det.motivo)));
+    const ev = det.sugestao_plano_b.evento;
+    et.push(etapa(3, "feita", "Plano B: mapeamento por padrões", "plano_b", ev ? `Sugestão (não gravada): venda <b>${esc(ev.id_venda)}</b>, ${esc(ev.email)}, ${esc(ev.oferta)}, ${esc(ev.status)}. Uma pessoa confere.` : esc((det.sugestao_plano_b.erros || []).join("; "))));
+  } else if (det.proposta_do_modelo) {
+    et.push(etapa(1, "feita", "Formato desconhecido", "regra", "Vai para a IA local."));
+    et.push(etapa(2, "feita", "IA local propôs uma tradução", "modelo", `<span class="mono">${esc(JSON.stringify(det.proposta_do_modelo))}</span>`));
+    et.push(etapa(3, "falhou", "Regra recusou a tradução", "regra", esc((det.erros || []).join("; "))));
+  } else {
+    et.push(etapa(1, "falhou", "Aviso recusado", "regra", esc(det.motivo || detalhe(d)) + (det.erros ? `<br>${esc(det.erros.join("; "))}` : "")));
   }
-}
-
-async function auditoria() {
-  const { itens } = await api('/api/auditoria');
-  $('#log').innerHTML = itens.length
-    ? itens.map(i => `<li><b>${esc(i.hora)}</b> · ${esc(i.texto)} <span class="note">(${esc(i.origem)})</span></li>`).join('')
-    : '<li>Nenhuma ação ainda.</li>';
-}
-
-$('#reset').onclick = async () => { await api('/api/reset', { method: 'POST' }); toast('Dados do enunciado restaurados.'); painel(); auditoria(); };
-
-// ---------- avisos ----------
-const EXEMPLOS = {
-  A: { data: { transaction: 'T-0013', event: 'approved', approved_at: '2026-12-01',
-        buyer: { email: ' Mariana.Lopes@Mail.com ', name: 'Mariana Lopes', phone: '11 98888-1234' },
-        product: { offer_name: 'Oferta Janeiro' } }, event: 'approved' },
-  B: { tipo: 'reembolsada', id_venda: 'V004', data_evento: '2026-12-02',
-       cliente: { email: 'diego.alves@exemplo.com', nome: 'Diego Alves', telefone: '' }, oferta: 'Programa Anual' },
-  C: { ref: 'pgto-77', situacao: 'APROVADO', comprador: { mail: 'helena.prado@exemplo.com', nome_completo: 'Helena Prado' },
-       valor: '1497.00', dt: '03/12/2026' }
-};
-document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#raw').value = JSON.stringify(EXEMPLOS[b.dataset.ex], null, 2); });
-
-function passo(n, titulo, corpo) {
-  return `<div class="step"><div class="n">${n}</div><div><b>${esc(titulo)}</b><pre>${esc(corpo)}</pre></div></div>`;
-}
-
-$('#proc').onclick = async () => {
-  let corpo;
-  try { corpo = JSON.parse($('#raw').value); } catch { toast('O aviso precisa estar em JSON válido.'); return; }
-  const pipe = $('#pipe');
-  try {
-    const r = await api('/api/webhooks', { method: 'POST', body: { plataforma: '', corpo } });
-    pipe.innerHTML = passo(1, 'Reconhecido pelas regras', r.via || 'regra') +
-      passo(2, 'Padronizado', JSON.stringify(r.evento, null, 2)) +
-      passo(3, 'Gravado', r.efeito === 'nova' ? 'Venda nova registrada.' : 'Venda já existia: atualizada, sem duplicar.') +
-      `<p class="note">Origem: ${esc(r.origem)}. O painel de ações já foi recalculado.</p>`;
-    painel(); auditoria();
-  } catch (e) {
-    if (e.status !== 422) { pipe.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-    // Formato desconhecido: plano B por padrões, sempre com confirmação humana.
-    const m = await api('/api/avisos/mapear', { method: 'POST', body: { corpo } });
-    pipe.innerHTML = passo(1, 'Formato não reconhecido pelas regras', 'Sem IA disponível, o aviso vai para revisão.') +
-      passo(2, 'Plano B: busca por padrões', JSON.stringify(m.mapeado, null, 2)) +
-      passo(3, 'Não gravado', 'Uma pessoa confirma os campos antes de gravar. Com a IA ligada, ela traduziria o formato e a regra validaria o resultado.');
+  if (r.ok) {
+    const ev = d.evento, txt = { criada: "Venda nova gravada.", atualizada: "Venda existente atualizada (sem duplicar).", sem_mudanca: "Aviso repetido: nada mudou (idempotente)." }[d.resultado];
+    et.push(etapa(et.length + 1, "feita", txt, "regra", `<b>${esc(ev.id_venda)}</b> · ${esc(ev.email)} · ${esc(ev.oferta)} · ${esc(ev.status)} · ${br(ev.data)}${ev.telefone ? " · " + esc(ev.telefone) : ""}`));
+    et.push(etapa(et.length + 1, "", "Painel recalculado", "regra", `Veja a <a href="#visao" onclick="ir('visao');return false">visão geral</a>: a regra já considera este aviso.`));
   }
-};
-
-// ---------- ficha ----------
-function juizHtml(j) {
-  if (!j) return '';
-  return j.ok
-    ? `<div class="juiz ok"><b>Juiz: aprovada.</b> Datas, compra e ações conferem com a ficha.</div>`
-    : `<div class="juiz no"><b>Juiz: reprovada, não enviar.</b><ul>${j.problemas.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
-}
-
-async function buscar(q) {
-  $('#q').value = q;
-  const out = $('#fichaOut');
-  try {
-    const { ficha } = await api('/api/alunos?q=' + encodeURIComponent(q));
-    const v = ficha.venda || {};
-    const pend = ficha.pendencias.length
-      ? ficha.pendencias.map(p => `<li>${esc(p.titulo)}</li>`).join('')
-      : '<li>Nenhuma pendência.</li>';
-    const r = await api('/api/ficha/resposta', { method: 'POST', body: { email: ficha.email, pergunta: '' } });
-    out.innerHTML = `
-      <div class="fic">
-        <div><small>Compra</small><b>${esc(v.id || '–')}</b></div>
-        <div><small>Oferta</small><b>${esc(v.oferta || '–')}</b></div>
-        <div><small>Vence em</small><b>${fmtData(ficha.vence)}</b></div>
-        <div><small>Acesso</small><b>${ficha.membro ? esc(ficha.membro.grupos.join(', ')) : 'sem acesso'}</b></div>
-        <div><small>Nível</small><b>${esc(ficha.membro?.nivel || '–')}</b></div>
-        <div><small>Situação</small><b>${esc(ficha.situacao)}</b></div>
-      </div>
-      <h3 style="margin:18px 0 8px">Pendências</h3><ul>${pend}</ul>
-      <h3 style="margin:18px 0 8px">Resposta sugerida</h3>
-      <div class="reply">${esc(r.texto)}</div>
-      ${juizHtml(r.juiz)}
-      <p class="note" style="margin-top:8px">Revise antes de enviar. Origem: ${esc(r.origem)}.</p>`;
-  } catch (e) {
-    out.innerHTML = `<p class="err">${esc(e.status === 404 ? 'Aluno não encontrado.' : e.message)}</p>`;
-  }
-}
-$('#buscar').onclick = () => buscar($('#q').value.trim());
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') buscar($('#q').value.trim()); });
-['gabi', 'elisa', 'leo.martins@exemplo.com'].forEach(q => {
-  const b = document.createElement('button'); b.textContent = q; b.onclick = () => buscar(q); $('#atalhos').append(b);
+  $("#aviso-resultado").innerHTML = `<ol class="pipeline">${et.join("")}</ol>`;
 });
 
-// ---------- juiz (teste) ----------
-$('#jRodar').onclick = async () => {
-  try {
-    const r = await api('/api/juiz', { method: 'POST', body: { email: $('#jEmail').value.trim(), texto: $('#jTexto').value } });
-    $('#jOut').innerHTML = juizHtml(r.juiz) + `<p class="note">Compra usada na comparação: ${esc(r.compra || '–')}.</p>`;
-  } catch (e) {
-    $('#jOut').innerHTML = `<p class="err">${esc(e.status === 404 ? 'Aluno não encontrado.' : e.message)}</p>`;
+// ---------------------------------------------------------------- ficha
+async function buscar() {
+  const q = $("#busca").value.trim(); if (q.length < 2) return;
+  const r = await api("/api/alunos?q=" + encodeURIComponent(q));
+  const res = r.dados.resultados || [];
+  if (!res.length) { $("#busca-res").innerHTML = `<p class="vazio">Ninguém encontrado.</p>`; $("#ficha-area").innerHTML = ""; return; }
+  $("#busca-res").innerHTML = res.length > 1 ? res.map((f, i) => `<button class="btn peq" data-f="${i}">${esc(f.nome)} · ${esc(f.email)}</button>`).join(" ") : "";
+  $("#busca-res").onclick = ev => { const b = ev.target.closest("[data-f]"); if (b) pintarFicha(res[+b.dataset.f]); };
+  pintarFicha(res[0]);
+}
+$("#btn-busca").addEventListener("click", buscar);
+$("#busca").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+const SIT = { "com acesso": "ok", "pagou e está sem acesso": "erro", "com acesso sem contrato vigente": "plano_b", "sem contrato e sem acesso": "neutro" };
+function pintarFicha(f) {
+  const m = f.membro;
+  $("#ficha-area").innerHTML = `
+  <div class="cartao"><div class="corpo">
+    <div class="ficha-cab"><div><h2>${esc(f.nome)}</h2><div class="mono" style="color:var(--suave)">${esc(f.email)}</div></div><span class="selo ${SIT[f.situacao] || "neutro"}">${esc(f.situacao)}</span></div>
+    <div class="dados">
+      <div><small>Comunidade</small>${m ? esc(m.email) : "não está"}</div>
+      <div><small>Grupos · nível</small>${m ? `${esc(m.grupos || "–")} · ${esc(m.nivel || "–")}` : "–"}</div>
+      <div><small>Último acesso</small>${m ? (m.ultimo_acesso ? br(m.ultimo_acesso) : "nunca") : "–"}</div>
+    </div>
+    <table><thead><tr><th>Venda</th><th>Oferta</th><th>Compra</th><th>Vence</th><th>Status</th></tr></thead><tbody>
+      ${f.vendas.map(v => `<tr><td>${esc(v.id_venda)} <span style="color:var(--suave)">(${esc(v.plataforma)})</span></td><td>${esc(v.oferta)}</td><td>${br(v.data_compra)}</td><td>${br(v.vencimento)}</td><td><span class="selo ${v.vigente ? "ok" : v.status === "aprovada" ? "neutro" : "erro"}">${esc(v.vigente ? "vigente" : v.status === "aprovada" ? "vencida" : v.status)}</span></td></tr>`).join("") || `<tr><td colspan="5" class="vazio">Nenhuma venda com este e-mail.</td></tr>`}
+    </tbody></table>
+    <span class="rotulo">Pendências da regra</span>
+    ${f.acoes_pendentes.length ? f.acoes_pendentes.map(a => `<div class="acao"><div class="t">${esc(a.titulo)}</div><div class="m">${esc(a.motivo)}</div></div>`).join("") : `<p class="vazio">Nenhuma.</p>`}
+  </div></div>
+  <div class="cartao"><div class="cab"><div><h2>Responder o aluno</h2><p>Rascunho da IA local (qwen2.5:7b em CPU: pode levar um minuto). Uma pessoa sempre aprova antes de enviar.</p></div></div>
+    <div class="corpo">
+      <textarea id="ficha-msg" rows="3">${esc(f.situacao === "pagou e está sem acesso" ? "Comprei e até agora não tenho acesso à comunidade." : "Qual é o meu nível? Ainda apareço como Básico.")}</textarea>
+      <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-rascunho">Gerar rascunho</button><span id="crono" class="pensando oculto"></span></div>
+      <div id="rascunho-res" style="margin-top:14px"></div>
+    </div></div>`;
+  $("#btn-rascunho").onclick = () => rascunho(f.email);
+}
+async function rascunho(email) {
+  const b = $("#btn-rascunho"), cr = $("#crono"); b.disabled = true; cr.classList.remove("oculto");
+  const t0 = performance.now(); const tick = setInterval(() => cr.textContent = `IA local escrevendo… ${((performance.now() - t0) / 1000).toFixed(0)} s`, 250);
+  $("#rascunho-res").innerHTML = "";
+  const r = await api("/api/ficha/resposta", { email, mensagem: $("#ficha-msg").value });
+  clearInterval(tick); cr.classList.add("oculto"); b.disabled = false;
+  if (!r.ok) { $("#rascunho-res").innerHTML = `<span class="selo erro">${esc(detalhe(r.dados))}</span>`; return; }
+  const d = r.dados, c = d.classificacao, et = [];
+  et.push(etapa(1, "feita", "Assunto identificado", c.origem, `${CATEG[c.categoria]} · confiança ${pct(c.confianca)}${c.termo_risco ? ` · termo de risco “${esc(c.termo_risco)}”` : ""}`));
+  if (d.resposta === null) {
+    et.push(etapa(2, "falhou", "Sem rascunho automático", "regra", esc(d.motivo)));
+  } else {
+    const rec = d.rascunho_recusado;
+    if (d.origem === "modelo") et.push(etapa(2, "feita", "IA local redigiu", "modelo", `${esc(d.meta.modelo)} · ${(d.meta.latencia_ms / 1000).toFixed(1)} s · ${d.meta.tokens_entrada}→${d.meta.tokens_saida} tokens`));
+    else if (rec?.rascunho) et.push(etapa(2, "falhou", "Juiz reprovou o rascunho da IA", "regra", `“${esc(rec.rascunho)}”<br><b>${esc(rec.juiz.problemas.join(" "))}</b>`));
+    else et.push(etapa(2, "falhou", "IA local indisponível", null, esc(rec?.erro || "Modelo desligado.")));
+    et.push(etapa(3, d.juiz.aprovado ? "feita" : "falhou", d.juiz.aprovado ? "Juiz aprovou" : "Juiz reprovou", "regra", d.juiz.aprovado ? "Datas, IDs de compra e ações citadas conferem com a ficha." : esc(d.juiz.problemas.join(" "))));
   }
-};
-
-// ---------- nível ----------
-$('#sugerir').onclick = async () => {
-  const { itens, origem } = await api('/api/niveis/sugerir', { method: 'POST' });
-  $('#tNivel tbody').innerHTML = itens.map(i => `
-    <tr><td>${esc(i.email)}</td><td>${esc(i.autoavaliacao || '–')}</td><td>${esc(i.nivel)}</td>
-    <td>${Math.round(i.confianca * 100)}%</td><td>${esc(i.proximo)}<br><span class="note">${esc(i.motivo)}</span></td></tr>`).join('')
-    + `<tr><td colspan="5" class="note">Origem: ${esc(origem)}</td></tr>`;
-};
-
-// ---------- caixa ----------
-async function caixa() {
-  const { itens, llm } = await api('/api/suporte/caixa');
-  $('#iaEstado').innerHTML = llm
-    ? 'Classificação feita pelo modelo.'
-    : '<b>IA desligada nesta execução.</b> As categorias da caixa vêm do plano B por palavras-chave (confiança fixa e baixa, por isso tudo vai para pessoa). Com ANTHROPIC_API_KEY, a mesma tabela mostra a classificação do modelo.';
-  const ROT = { regra_risco: 'Filtro de risco (sem IA)', llm: 'Modelo', plano_b_palavras: 'Plano B (palavras)' };
-  $('#tIA tbody').innerHTML = itens.map(i => `
-    <tr><td>${esc(i.mensagem)}<br><span class="note">${esc(i.motivo)}</span></td>
-    <td><span class="tag">${esc(i.categoria)}</span></td>
-    <td><span class="conf" style="width:${Math.round(i.confianca * 100)}px"></span> ${Math.round(i.confianca * 100)}%</td>
-    <td>${i.destino === 'agente' ? 'Agente sugere' : 'Pessoa'}</td>
-    <td>${esc(ROT[i.origem] || i.origem)}</td></tr>`).join('');
+  et.push(etapa(et.length + 1, "", "Aprovação humana", null, "Nada é enviado sem uma pessoa revisar."));
+  $("#rascunho-res").innerHTML = `<ol class="pipeline">${et.join("")}</ol>
+    ${d.resposta ? `<div class="linha-form" style="margin:4px 0 6px"><b>Rascunho</b>${selo(d.origem)}</div><div class="rascunho ${esc(d.origem)}">${esc(d.resposta)}</div>` : ""}
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--suave);font-size:12.5px">O que foi enviado ao modelo (LGPD: sem e-mail, telefone ou valor)</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(d.contexto_enviado, null, 2))}</pre></details>`;
 }
 
-caixa().catch(() => { $('#iaEstado').textContent = 'Não consegui carregar a caixa: a API está rodando?'; });
-
-// ---------- métricas ----------
-const pct = v => v === null || v === undefined ? '–' : Math.round(v * 100) + '%';
-async function metricas() {
-  const m = await api('/api/metricas');
-  $('#mAviso').innerHTML = `Classificador usado agora: <b>${esc(m.classificador)}</b>. Conjunto: ${m.n} mensagens inventadas e rotuladas pelo autor.`;
-  $('#mCards').innerHTML = [
-    ['Acurácia', pct(m.acuracia), 'de todas as mensagens com a categoria certa'],
-    ['Financeiro que vai para pessoa', pct(m.recall_financeiro_humano), 'meta: perto de 100%, erro aí custa dinheiro'],
-    ['Erros que chegariam ao agente', m.erros_no_agente, 'erro com confiança alta é o perigoso'],
-    ['Taxa de automação', pct(m.automacao), 'com plano B é 0%: confiança fixa de 0,55, abaixo de 70%'],
-  ].map(([t, v, d]) => `<article class="card"><h3>${esc(t)}</h3><b style="font:600 36px/1 'Space Grotesk'">${esc(v)}</b><p class="note">${esc(d)}</p></article>`).join('');
-  $('#mCat tbody').innerHTML = m.por_categoria.map(c => `
-    <tr><td><span class="tag">${esc(c.categoria)}</span></td><td>${c.real}</td><td>${c.prevista}</td>
-    <td>${pct(c.precisao)}</td><td>${pct(c.recall)}</td><td>${pct(c.f1)}</td></tr>`).join('');
-  const cats = m.por_categoria.map(c => c.categoria);
-  $('#mMat').innerHTML = `<thead><tr><th>Correto \\ previsto</th>${cats.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>` +
-    cats.map(r => `<tr><th>${esc(r)}</th>${cats.map(c => {
-      const v = m.matriz[r][c];
-      const diag = r === c;
-      return `<td style="text-align:center;${diag ? 'font-weight:600;color:var(--ok)' : (v ? 'color:var(--bad);font-weight:600' : 'color:var(--soft)')}">${v}</td>`;
-    }).join('')}</tr>`).join('') + '</tbody>';
-  $('#mErros').innerHTML = m.erros.length
-    ? '<ul>' + m.erros.map(e => `<li>${esc(e.mensagem)} <span class="note">· rótulo ${esc(e.certo)}, previsto ${esc(e.previsto)} (${esc(e.origem)})</span></li>`).join('') + '</ul>'
-    : '<p class="note">Nenhum erro neste conjunto.</p>';
+// ---------------------------------------------------------------- suporte
+async function carregarCaixa() {
+  if ($("#caixa").dataset.ok) return;
+  const r = await api("/api/suporte/caixa?modo=nenhum");
+  $("#caixa").innerHTML = (r.dados.itens || []).map(m => `<div class="msg" data-id="${m.id}" data-texto="${esc(m.texto)}"><div><div class="de">${esc(m.email)} · ${br(m.recebida_em)}</div><div>${esc(m.texto)}</div></div><div class="res"><span class="selo neutro">aguardando</span></div></div>`).join("");
+  $("#caixa").dataset.ok = "1";
 }
-metricas().catch(() => { $('#mAviso').textContent = 'Não consegui carregar as métricas: a API está rodando?'; });
+function resultadoClassif(c) {
+  return `<div class="linha-form" style="flex-wrap:wrap;gap:6px"><b>${CATEG[c.categoria]}</b><span class="selo ${c.destino}">${c.destino === "agente" ? "→ agente" : "→ pessoa"}</span>${selo(c.origem)}</div>
+    <div class="barra-conf" title="linha = limiar de 70%"><i style="width:${Math.round(c.confianca * 100)}%"></i></div>
+    <span style="color:var(--suave)">confiança ${pct(c.confianca)} · ${c.latencia_ms >= 1000 ? (c.latencia_ms / 1000).toFixed(1) + " s" : c.latencia_ms + " ms"}${c.termo_risco ? ` · risco: “${esc(c.termo_risco)}”` : ""}</span>`;
+}
+$("#btn-caixa").addEventListener("click", async () => {
+  const b = $("#btn-caixa"); b.disabled = true;
+  const linhas = $$("#caixa .msg"), res = [];
+  for (const l of linhas) $(".res", l).innerHTML = `<span class="selo neutro">na fila</span>`;
+  for (const l of linhas) {
+    $(".res", l).innerHTML = `<span class="pensando">IA local lendo…</span>`;
+    const r = await api("/api/suporte/classificar", { texto: l.dataset.texto, modo: "auto" });
+    $(".res", l).innerHTML = r.ok ? resultadoClassif(r.dados) : `<span class="selo erro">${esc(detalhe(r.dados))}</span>`;
+    if (r.ok) res.push(r.dados);
+    pintarResumo(res, linhas.length);
+  }
+  b.disabled = false; b.textContent = "Classificar de novo";
+});
+function pintarResumo(res, total) {
+  const ag = res.filter(c => c.destino === "agente").length, risco = res.filter(c => c.termo_risco).length;
+  const mod = res.filter(c => c.origem === "modelo"), lat = mod.length ? mod.reduce((s, c) => s + c.latencia_ms, 0) / mod.length : null;
+  $("#resumo-caixa").innerHTML = `<h2>Resumo da triagem</h2><div class="dados" style="grid-template-columns:repeat(2,1fr)">
+    <div><small>Lidas</small>${res.length} de ${total}</div><div><small>Para o agente</small>${ag}</div>
+    <div><small>Para uma pessoa</small>${res.length - ag} (${risco} por termo de risco)</div><div><small>Tempo médio da IA</small>${lat ? (lat / 1000).toFixed(1) + " s (CPU)" : "–"}</div></div>
+    <p style="color:var(--suave);font-size:12.5px">Com confiança abaixo de 70% a regra manda para uma pessoa, mesmo que a categoria esteja certa.</p>`;
+}
+let modoTeste = "auto";
+$("#modo-classif").addEventListener("click", ev => { const b = ev.target.closest("[data-modo]"); if (!b) return; modoTeste = b.dataset.modo; $$("#modo-classif button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("#btn-teste").addEventListener("click", async () => {
+  const texto = $("#teste-msg").value.trim(); if (!texto) return;
+  $("#teste-res").innerHTML = `<ol class="pipeline">${etapa(1, "feita", "Filtro de risco", "regra", "conferindo…")}${etapa(2, "rodando", modoTeste === "auto" ? "IA local lendo" : "Classificador", null, "…")}</ol>`;
+  const r = await api("/api/suporte/classificar", { texto, modo: modoTeste });
+  if (!r.ok) { $("#teste-res").innerHTML = `<span class="selo erro">${esc(detalhe(r.dados))}</span>`; return; }
+  const c = r.dados, et = [];
+  et.push(etapa(1, c.termo_risco ? "falhou" : "feita", c.termo_risco ? `Termo de risco: “${esc(c.termo_risco)}”` : "Filtro de risco: nada encontrado", "regra", c.termo_risco ? "Vai direto para uma pessoa. O modelo nem é chamado." : "Reembolso, cobrança, cancelamento da compra e afins passariam direto para uma pessoa."));
+  if (!c.termo_risco) {
+    const nome = { modelo: `IA local classificou (${esc(c.meta?.modelo)})`, plano_b: modoTeste === "palavras" ? "Palavras-chave classificaram" : "Plano B: palavras-chave", regra: "Regra" }[c.origem] || "TF-IDF classificou";
+    const extra = c.origem === "modelo" ? ` · ${(c.latencia_ms / 1000).toFixed(1)} s · ${c.meta.tokens_entrada}→${c.meta.tokens_saida} tokens` : c.meta?.motivo_plano_b ? ` · ${esc(c.meta.motivo_plano_b)}` : "";
+    et.push(etapa(2, "feita", nome, c.origem === "regra" ? "regra" : c.origem, `<b>${CATEG[c.categoria]}</b> · confiança ${pct(c.confianca)}${extra}<br>${esc(c.justificativa)}`));
+  }
+  et.push(etapa(et.length + 1, "feita", c.destino === "agente" ? "Destino: agente" : "Destino: uma pessoa", "regra", c.destino === "agente" ? "Confiança ≥ 70% e fora do financeiro." : c.termo_risco || c.categoria === "financeiro" ? "Financeiro ou risco: sempre uma pessoa." : "Confiança abaixo de 70%: uma pessoa confere."));
+  $("#teste-res").innerHTML = `<ol class="pipeline">${et.join("")}</ol>`;
+});
 
-painel(); auditoria();
+// ---------------------------------------------------------------- nível
+let fila = [];
+async function carregarFila() {
+  const r = await api("/api/niveis/fila"); fila = r.dados.itens || [];
+  $("#fila").innerHTML = fila.map((f, i) => `<tr data-i="${i}"><td><b>${esc(f.email.split("@")[0])}</b></td><td>${br(f.pedido_em)}</td>
+    <td>${f.autoavaliacao ? "“" + esc(f.autoavaliacao) + "”" : `<span style="color:var(--suave)">${esc(f.status)}</span>`}</td>
+    <td>${esc(f.nivel_atual || "–")}${f.status.startsWith("avaliada") ? `<br><span class="selo ok">${esc(f.status)}</span>` : f.status === "aguardando" ? `<br><span class="selo neutro">aguardando</span>` : ""}</td>
+    <td>${f.sugestao_regra ? `<b>${esc(f.sugestao_regra.nivel)}</b><br><span style="color:var(--suave);font-size:12px">${esc(f.sugestao_regra.justificativa)}</span>` : "–"}</td>
+    <td class="ia-cel">${f.autoavaliacao ? `<button class="btn peq" data-ia="${i}">Pedir à IA</button>` : "–"}</td></tr>`).join("");
+}
+async function nivelIA(i) {
+  const cel = $(`#fila tr[data-i="${i}"] .ia-cel`);
+  cel.innerHTML = `<span class="pensando">lendo…</span>`;
+  const r = await api("/api/niveis/sugerir", { texto: fila[i].autoavaliacao, modo: "llm" });
+  cel.innerHTML = r.ok ? celulaNivel(r.dados) : `<span class="selo erro">${esc(detalhe(r.dados))}</span>`;
+}
+const celulaNivel = d => `<div class="linha-form" style="gap:6px"><b>${esc(d.nivel)}</b>${selo(d.origem)}</div>
+  <span style="color:var(--suave);font-size:12px">${d.origem === "modelo" ? `certeza ${pct(d.confianca)} · ` : ""}${esc(d.aviso || d.justificativa)}${d.meta?.latencia_ms ? ` · ${(d.meta.latencia_ms / 1000).toFixed(1)} s` : ""}</span>`;
+$("#fila").addEventListener("click", ev => { const b = ev.target.closest("[data-ia]"); if (b) nivelIA(+b.dataset.ia); });
+$("#btn-fila-ia").addEventListener("click", async () => { for (let i = 0; i < fila.length; i++) if (fila[i].autoavaliacao) await nivelIA(i); });
+$("#btn-nivel").addEventListener("click", async () => {
+  const texto = $("#nivel-txt").value; $("#nivel-res").innerHTML = `<span class="pensando">IA local lendo…</span>`;
+  const [ia, regra] = await Promise.all([api("/api/niveis/sugerir", { texto, modo: "llm" }), api("/api/niveis/sugerir", { texto, modo: "regra" })]);
+  if (!regra.ok) { $("#nivel-res").innerHTML = `<span class="selo erro">${esc(detalhe(regra.dados))}</span>`; return; }
+  $("#nivel-res").innerHTML = `<div class="dados" style="grid-template-columns:1fr 1fr;margin:0"><div><small>Sugestão final</small>${celulaNivel(ia.dados)}</div><div><small>Regra (plano B)</small>${celulaNivel(regra.dados)}</div></div>
+    <p style="color:var(--suave);font-size:12.5px;margin-top:8px">${esc(regra.dados.revisao)}</p>`;
+});
+
+// ---------------------------------------------------------------- métricas
+const NOME_AB = k => k === "palavras" ? "Palavras-chave (plano B, gate da CI)" : k === "classico" ? "TF-IDF + regressão logística (leave-one-out)" : `IA local · ${k.slice(4)}`;
+async function carregarMetricas() {
+  const r = await api("/api/metricas"); const d = r.dados;
+  $("#met-aviso").textContent = d.aviso;
+  const ab = Object.entries(d.abordagens || {});
+  $("#met-tabela").innerHTML = ab.map(([k, m]) => `<tr><td><b>${esc(NOME_AB(k))}</b>${k.startsWith("llm:") && m.quedas_plano_b ? `<br><span style="color:var(--suave);font-size:12px">${m.quedas_plano_b} queda(s) para o plano B</span>` : ""}</td>
+    <td class="num-dir">${pct(m.acuracia)}</td><td class="num-dir">${pct(m.recall_financeiro_pessoa)}</td><td class="num-dir">${m.erros_no_agente ?? "–"}</td><td class="num-dir">${pct(m.taxa_automacao)}</td>
+    <td class="num-dir">${m.latencia_media_ms == null ? "–" : m.latencia_media_ms >= 1000 ? (m.latencia_media_ms / 1000).toFixed(1) + " s" : m.latencia_media_ms + " ms"}</td>
+    <td>${m.falhas_meta == null ? "–" : m.falhas_meta.length ? `<span class="selo erro">não</span> <span style="color:var(--suave);font-size:12px">${esc(m.falhas_meta.join("; "))}</span>` : `<span class="selo ok">sim</span>`}</td></tr>`).join("");
+  const llm = ab.filter(([k]) => k.startsWith("llm:"));
+  $("#met-erros").innerHTML = llm.length ? llm.map(([k, m]) => `<h3 style="margin-bottom:6px">${esc(NOME_AB(k))}${m.tokens_medios ? ` <span style="color:var(--suave);font-weight:400">· ${m.tokens_medios.entrada}→${m.tokens_medios.saida} tokens por mensagem</span>` : ""}</h3>
+    <table><thead><tr><th>Mensagem</th><th>Esperado</th><th>IA disse</th><th>Destino</th></tr></thead><tbody>${(m.erros || []).map(e => `<tr><td>${esc(e.texto)}</td><td>${CATEG[e.esperado]}</td><td>${CATEG[e.previsto]} (${pct(e.confianca)})</td><td><span class="selo ${e.destino}">${e.destino}</span></td></tr>`).join("") || `<tr><td colspan="4" class="vazio">Nenhum erro.</td></tr>`}</tbody></table>`).join("<br>")
+    : `<p class="vazio">Rode <code>python scripts/avaliar.py --llm</code> com o Ollama ligado para medir a IA local.</p>`;
+}
+
+// ---------------------------------------------------------------- frentes
+async function carregarFrentes() {
+  const r = await api("/api/frentes");
+  $("#frentes").innerHTML = (r.dados.frentes || []).map((f, i) => `<div class="cartao frente"><div class="linha-form" style="justify-content:space-between"><h3>${i + 1}. ${esc(f.nome)}</h3>${selo(f.origem)}</div><div class="estado">${esc(f.estado)}</div><p>${esc(f.detalhe)}</p></div>`).join("");
+}
+
+// ---------------------------------------------------------------- início
+atualizarStatus(); atualizarAtividade();
+setInterval(atualizarStatus, 5000); setInterval(atualizarAtividade, 2500);
+const SECOES = ["visao", "avisos", "ficha", "suporte", "nivel", "metricas", "sobre"];
+const secaoDaUrl = () => SECOES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "visao";
+window.addEventListener("hashchange", () => ir(secaoDaUrl()));  // links e voltar/avançar do navegador
+ir(secaoDaUrl());
+if (secaoDaUrl() !== "visao") api("/api/painel").then(r => { if (r.ok) $("#nav-pend").textContent = r.dados.resumo.total; });
 </script>
-</body></html>
+</body>
+</html>

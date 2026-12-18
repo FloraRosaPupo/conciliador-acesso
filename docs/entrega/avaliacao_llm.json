@@ -1,0 +1,203 @@
+{
+  "n": 30,
+  "acuracia": 0.667,
+  "por_categoria": {
+    "acesso": {
+      "precisao": 1.0,
+      "recall": 0.444,
+      "f1": 0.615,
+      "suporte": 9
+    },
+    "aula_ao_vivo": {
+      "precisao": 1.0,
+      "recall": 0.667,
+      "f1": 0.8,
+      "suporte": 6
+    },
+    "nivel": {
+      "precisao": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "suporte": 4
+    },
+    "financeiro": {
+      "precisao": 0.4,
+      "recall": 1.0,
+      "f1": 0.571,
+      "suporte": 4
+    },
+    "conteudo": {
+      "precisao": 0.5,
+      "recall": 1.0,
+      "f1": 0.667,
+      "suporte": 3
+    },
+    "outros": {
+      "precisao": 1.0,
+      "recall": 0.5,
+      "f1": 0.667,
+      "suporte": 4
+    }
+  },
+  "matriz": {
+    "acesso": {
+      "acesso": 4,
+      "aula_ao_vivo": 0,
+      "nivel": 1,
+      "financeiro": 4,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "aula_ao_vivo": {
+      "acesso": 0,
+      "aula_ao_vivo": 4,
+      "nivel": 0,
+      "financeiro": 1,
+      "conteudo": 1,
+      "outros": 0
+    },
+    "nivel": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 3,
+      "financeiro": 1,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "financeiro": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 4,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "conteudo": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 0,
+      "conteudo": 3,
+      "outros": 0
+    },
+    "outros": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 0,
+      "conteudo": 2,
+      "outros": 2
+    }
+  },
+  "recall_financeiro_pessoa": 1.0,
+  "erros_no_agente": 0,
+  "taxa_automacao": 0.0,
+  "latencia_media_ms": 7998.44,
+  "modo": "llm",
+  "origens": {
+    "regra": 2,
+    "modelo": 28,
+    "plano_b": 0,
+    "classico": 0
+  },
+  "quedas_plano_b": [],
+  "erros": [
+    {
+      "id": 2,
+      "texto": "Estou no grupo errado, não vejo as aulas do programa anual.",
+      "esperado": "acesso",
+      "previsto": "nivel",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 3,
+      "texto": "Paguei com um e-mail e na comunidade uso outro. Como resolvo?",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 4,
+      "texto": "Esqueci minha senha e o link de recuperação não chega.",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 6,
+      "texto": "Não consigo fazer login, diz que meu e-mail não está cadastrado.",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 8,
+      "texto": "Entrei uma vez e agora a plataforma pede para comprar de novo.",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 11,
+      "texto": "A aula de quinta foi cancelada? Ninguém apareceu no Zoom.",
+      "esperado": "aula_ao_vivo",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 12,
+      "texto": "Perdi o encontro de ontem, vai ter gravação?",
+      "esperado": "aula_ao_vivo",
+      "previsto": "conteudo",
+      "confianca": 0.25,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 18,
+      "texto": "Faz três semanas que pedi minha avaliação e ninguém respondeu.",
+      "esperado": "nivel",
+      "previsto": "financeiro",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 27,
+      "texto": "Vocês emitem certificado de conclusão?",
+      "esperado": "outros",
+      "previsto": "conteudo",
+      "confianca": 0.25,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 29,
+      "texto": "Quero indicar uma amiga, tem algum benefício?",
+      "esperado": "outros",
+      "previsto": "conteudo",
+      "confianca": 0.5,
+      "destino": "pessoa",
+      "origem": "modelo"
+    }
+  ],
+  "tokens_medios": {
+    "entrada": 243,
+    "saida": 72
+  },
+  "modelo": "qwen2.5:1.5b",
+  "medido_em": "2026-12-18",
+  "observacao": "Medido na máquina da candidata (CPU/GPU local). Latência inclui o filtro de risco, que não chama o modelo. Conjunto inventado."
+}
