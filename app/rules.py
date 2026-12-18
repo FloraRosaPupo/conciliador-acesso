@@ -1,456 +1,854 @@
-"""Regras determinísticas do conciliador de acesso.
+"""Regras puras do conciliador de acesso.
 
-Nada aqui usa LLM. Quem tem acesso, o que liberar ou remover e como cruzar
-dados são decisões de regra, para serem exatas, testáveis e auditáveis.
+Nada aqui acessa banco, rede ou modelo: só recebe dados e devolve decisões.
+Princípio: o LLM lê, a regra decide.
 """
+
 from __future__ import annotations
 
+import calendar
+import itertools
 import re
-from datetime import date, datetime, timedelta, timezone
-from typing import Any
+import unicodedata
+from datetime import date, datetime
+from difflib import SequenceMatcher
+from typing import Any, Literal
 
-DEFAULTS = {"hoje": "2026-12-03", "dias_sem_acesso": 10, "dias_nunca_acessou": 5, "limiar_email": 0.8}
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
-# ---------- Normalização ----------
+DURACAO_MESES = 12
+LIMIAR_SIMILARIDADE = 0.8
+DIAS_SEM_ACESSO_RISCO = 10
+DIAS_NUNCA_ACESSOU_RISCO = 5
+JANELA_DUPLICIDADE_DIAS = 30
 
-def norm_email(s: Any) -> str:
-    return str(s or "").strip().lower()
+Status = Literal["aprovada", "reembolsada", "cancelada"]
+TIPOS_ACAO = (
+    "cadastrar_oferta",
+    "liberar",
+    "liberar_bloqueado",
+    "remover",
+    "vincular_email",
+    "revisar",
+    "risco",
+)
+TIPOS_SO_LEITURA = ("revisar", "risco")  # nunca aplicadas automaticamente
 
 
-def norm_phone(s: Any) -> str:
-    d = re.sub(r"\D", "", str(s or ""))
-    if not d:
-        return ""
-    if len(d) in (10, 11):
-        d = "55" + d
-    return "+" + d
+# ---------------------------------------------------------------------------
+# Normalização
+# ---------------------------------------------------------------------------
+
+def normalizar_email(email: str | None) -> str | None:
+    if email is None:
+        return None
+    limpo = re.sub(r"\s+", "", str(email)).lower()
+    return limpo or None
 
 
-def norm_date(s: Any) -> str:
-    s = str(s or "").strip()
-    m = re.match(r"^(\d{2})/(\d{2})/(\d{4})", s)
+def email_valido(email: str | None) -> bool:
+    return bool(email) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None
+
+
+def normalizar_telefone(telefone: str | None) -> str | None:
+    """Telefone brasileiro em E.164. Retorna None se não der para confiar."""
+    if telefone is None:
+        return None
+    digitos = re.sub(r"\D", "", str(telefone))
+    if not digitos:
+        return None
+    if len(digitos) in (10, 11):
+        return "+55" + digitos
+    if len(digitos) in (12, 13) and digitos.startswith("55"):
+        return "+" + digitos
+    return None
+
+
+_FORMATOS_DATA = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y")
+
+
+def normalizar_data(valor: Any) -> str | None:
+    """Converte para AAAA-MM-DD. Aceita dd/mm/aaaa, ISO e as duas com horário."""
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date().isoformat()
+    if isinstance(valor, date):
+        return valor.isoformat()
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    # com horário: 2026-11-23T14:02:11-03:00 · 28/11/2026 10:15
+    m = re.match(r"^(\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4})[T ]", texto)
     if m:
-        return f"{m[3]}-{m[2]}-{m[1]}"
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
-    if m:
-        return f"{m[1]}-{m[2]}-{m[3]}"
-    return ""
-
-
-def norm_offer(s: Any) -> str:
-    return re.sub(r"\s+", " ", str(s or "")).strip()
-
-
-def offer_key(s: Any) -> str:
-    return norm_offer(s).lower()
-
-
-def fmt(iso: str) -> str:
-    if iso and re.match(r"^\d{4}-\d{2}-\d{2}$", iso):
-        return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
-    return iso or "—"
-
-
-def add_months(iso: str, n: int) -> str:
-    y, m, d = map(int, iso.split("-"))
-    total = m - 1 + n
-    y, m = y + total // 12, total % 12 + 1
-    # Ajusta o dia para meses curtos
-    for day in (d, 30, 29, 28):
+        texto = m.group(1)
+    for formato in _FORMATOS_DATA:
         try:
-            return date(y, m, day).isoformat()
+            return datetime.strptime(texto, formato).date().isoformat()
         except ValueError:
             continue
-    return date(y, m, 28).isoformat()
+    return None
 
 
-def days_between(a: str, b: str) -> int:
-    return (date.fromisoformat(b) - date.fromisoformat(a)).days
+def normalizar_valor(valor: Any) -> float | None:
+    """'1.497,00', '124,75', 1497 -> float."""
+    if valor is None or valor == "":
+        return None
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    texto = re.sub(r"[^\d,.\-]", "", str(valor))
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+        return float(texto)
+    except ValueError:
+        return None
 
 
-# ---------- Correspondência de e-mails ----------
-
-def _lev(a: str, b: str) -> int:
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1]
+def sem_acento(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c)
+    ).lower()
 
 
-def email_similarity(a: str, b: str) -> float:
-    la, lb = a.split("@")[0], b.split("@")[0]
-    if la == lb:
-        return 0.95
-    if any(lb.startswith(la + sep) or la.startswith(lb + sep) for sep in (".", "_")):
-        return 0.85
-    d = _lev(la, lb)
-    return max(0.0, 1 - d / max(len(la), len(lb)))
+def chave_oferta(nome: str) -> str:
+    """Ofertas são comparadas pelo nome, sem acento, caixa ou espaços extras."""
+    return re.sub(r"\s+", " ", sem_acento(nome or "")).strip()
 
 
-# ---------- Avisos (webhooks) ----------
-
-def _status_from(s: Any) -> str:
-    t = str(s)
-    if re.search(r"refund|reembols|chargeback|estorn|cancel", t, re.I):
-        return "reembolsada"
-    if re.search(r"approv|aprov|paid|pago|complete|sucesso", t, re.I):
-        return "aprovada"
-    return ""
+def grupos_de(membro: dict) -> set[str]:
+    return {g.strip() for g in (membro.get("grupos") or "").split(",") if g.strip()}
 
 
-def _validate(e: dict) -> list[str]:
+# ---------------------------------------------------------------------------
+# Datas
+# ---------------------------------------------------------------------------
+
+def somar_meses(d: date, meses: int) -> date:
+    """Soma meses ajustando o dia (31/01 + 1 mês = 28 ou 29/02)."""
+    total = d.month - 1 + meses
+    ano = d.year + total // 12
+    mes = total % 12 + 1
+    dia = min(d.day, calendar.monthrange(ano, mes)[1])
+    return date(ano, mes, dia)
+
+
+def vencimento(data_compra: str, meses: int = DURACAO_MESES) -> str:
+    return somar_meses(date.fromisoformat(data_compra), meses).isoformat()
+
+
+def _d(texto: str | None) -> date | None:
+    return date.fromisoformat(texto) if texto else None
+
+
+# ---------------------------------------------------------------------------
+# Evento de venda (saída comum dos parsers e do LLM)
+# ---------------------------------------------------------------------------
+
+class Evento(BaseModel):
+    id_venda: str = Field(min_length=1)
+    plataforma: Literal["A", "B", "C"]
+    status: Status
+    oferta: str = Field(min_length=1)
+    data: str
+    email: str
+    nome: str | None = None
+    telefone: str | None = None
+    valor: float | None = None
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = normalizar_email(v) or ""
+        if not email_valido(v):
+            raise ValueError("e-mail inválido")
+        return v
+
+    @field_validator("data")
+    @classmethod
+    def _data(cls, v: str) -> str:
+        n = normalizar_data(v)
+        if not n:
+            raise ValueError("data em formato desconhecido")
+        return n
+
+    @field_validator("telefone")
+    @classmethod
+    def _tel(cls, v: str | None) -> str | None:
+        return normalizar_telefone(v) if v else None
+
+    @field_validator("valor", mode="before")
+    @classmethod
+    def _valor(cls, v: Any) -> float | None:
+        return normalizar_valor(v)
+
+    @field_validator("id_venda")
+    @classmethod
+    def _id(cls, v: str) -> str:
+        return str(v).strip().upper()
+
+    @field_validator("oferta", "nome")
+    @classmethod
+    def _limpo(cls, v: str | None) -> str | None:
+        return re.sub(r"\s+", " ", str(v)).strip() if v else v
+
+
+def _erros_pydantic(exc: ValidationError) -> list[str]:
+    return [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()]
+
+
+def validar_evento(dados: dict) -> tuple[Evento | None, list[str]]:
+    try:
+        return Evento(**dados), []
+    except ValidationError as exc:
+        return None, _erros_pydantic(exc)
+
+
+# ---------------------------------------------------------------------------
+# Parsers dos avisos conhecidos (formatos do anexo E)
+# ---------------------------------------------------------------------------
+
+_STATUS_A = {
+    "PURCHASE_APPROVED": "aprovada",
+    "PURCHASE_REFUNDED": "reembolsada",
+    "PURCHASE_CHARGEBACK": "reembolsada",
+    "PURCHASE_CANCELED": "cancelada",
+}
+_STATUS_B = {
+    "venda_aprovada": "aprovada",
+    "aprovada": "aprovada",
+    "reembolso": "reembolsada",
+    "chargeback": "reembolsada",
+    "cancelamento": "cancelada",
+}
+
+
+def _eh_formato_a(p: dict) -> bool:
+    return isinstance(p.get("data"), dict) and "transaction" in p["data"] and "event" in p
+
+
+def _eh_formato_b(p: dict) -> bool:
+    return all(k in p for k in ("tipo", "id_venda", "data_evento", "cliente"))
+
+
+def parse_aviso(payload: Any) -> dict:
+    """Retorna {evento, via, erros}. Formato desconhecido: evento=None, via=None."""
+    if not isinstance(payload, dict):
+        return {"evento": None, "via": None, "erros": ["aviso não é um objeto JSON"]}
+
+    if _eh_formato_a(payload):
+        d = payload["data"]
+        b = d.get("buyer") or payload.get("buyer") or {}
+        produto = d.get("product") or {}
+        status = _STATUS_A.get(str(payload.get("event", "")).upper())
+        if status is None:
+            return {"evento": None, "via": "A", "erros": [f"evento desconhecido: {payload.get('event')}"]}
+        bruto = {
+            "id_venda": d.get("transaction"),
+            "plataforma": "A",
+            "status": status,
+            "oferta": produto.get("offer_name") or produto.get("code"),
+            "data": d.get("approved_at") or d.get("refunded_at") or d.get("date"),
+            "email": b.get("email"),
+            "nome": b.get("name"),
+            "telefone": b.get("phone"),
+            "valor": d.get("price"),
+        }
+        evento, erros = validar_evento(bruto)
+        return {"evento": evento.model_dump() if evento else None, "via": "A", "erros": erros}
+
+    if _eh_formato_b(payload):
+        c = payload.get("cliente") or {}
+        status = _STATUS_B.get(str(payload.get("tipo", "")).lower())
+        if status is None:
+            return {"evento": None, "via": "B", "erros": [f"tipo desconhecido: {payload.get('tipo')}"]}
+        bruto = {
+            "id_venda": payload.get("id_venda"),
+            "plataforma": "B",
+            "status": status,
+            "oferta": payload.get("oferta"),
+            "data": payload.get("data_evento"),
+            "email": c.get("email"),
+            "nome": c.get("nome"),
+            "telefone": c.get("telefone"),
+            "valor": payload.get("valor"),
+        }
+        evento, erros = validar_evento(bruto)
+        return {"evento": evento.model_dump() if evento else None, "via": "B", "erros": erros}
+
+    return {"evento": None, "via": None, "erros": ["formato desconhecido"]}
+
+
+def _textos_do_payload(payload: Any) -> list[str]:
+    saida: list[str] = []
+    if isinstance(payload, dict):
+        for v in payload.values():
+            saida += _textos_do_payload(v)
+    elif isinstance(payload, list):
+        for v in payload:
+            saida += _textos_do_payload(v)
+    elif payload is not None:
+        saida.append(str(payload))
+    return saida
+
+
+def conferir_com_original(evento: dict, payload: Any) -> list[str]:
+    """Guarda contra alucinação: o que o modelo extraiu precisa existir no aviso.
+
+    Compara e-mail, id da venda, oferta e data (normalizados) com os valores do aviso.
+    """
+    textos = _textos_do_payload(payload)
+    emails = {normalizar_email(t) for t in textos}
+    brutos = {chave_oferta(str(t)) for t in textos}
+    datas = {normalizar_data(t) for t in textos}
     erros = []
-    if not e.get("id_venda"):
-        erros.append("sem id da venda")
-    if e.get("tipo") not in ("aprovada", "reembolsada"):
-        erros.append("tipo de evento não reconhecido")
-    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", e.get("email", "")):
-        erros.append("e-mail inválido")
-    if not e.get("oferta") and e.get("tipo") == "aprovada":
-        erros.append("sem nome de oferta")
-    if not e.get("data"):
-        erros.append("sem data")
+    if evento.get("email") not in emails:
+        erros.append("e-mail não aparece no aviso original")
+    if chave_oferta(str(evento.get("id_venda", ""))) not in brutos:
+        erros.append("id da venda não aparece no aviso original")
+    if chave_oferta(str(evento.get("oferta", ""))) not in brutos:
+        erros.append("oferta não aparece no aviso original")
+    if evento.get("data") not in datas:
+        erros.append("data não aparece no aviso original")
     return erros
 
 
-def parse_webhook(w: dict) -> dict:
-    """Converte o aviso de uma plataforma conhecida para o formato único.
+# Plano B: mapeamento por padrões de nome de campo e de valor -----------------
 
-    Devolve {"evento", "via", "erros"}. Formato desconhecido não entra aqui:
-    quem traduz é o adaptador de IA (ou o plano B por padrões), com validação depois.
-    """
-    if isinstance(w.get("data"), dict) and "transaction" in w["data"] and "event" in w:
-        d = w["data"]
-        e = {
-            "id_venda": d["transaction"], "tipo": _status_from(w["event"]),
-            "data": norm_date(d.get("approved_at") or d.get("refunded_at")),
-            "email": norm_email((d.get("buyer") or {}).get("email")),
-            "nome": (d.get("buyer") or {}).get("name", ""),
-            "telefone": norm_phone((d.get("buyer") or {}).get("phone")),
-            "oferta": norm_offer((d.get("product") or {}).get("offer_name")), "plataforma": "A",
-        }
-        return {"evento": e, "via": "regra · plataforma A", "erros": _validate(e)}
-    if w.get("tipo") and w.get("id_venda"):
-        cli = w.get("cliente") or {}
-        e = {
-            "id_venda": w["id_venda"], "tipo": _status_from(w["tipo"]), "data": norm_date(w.get("data_evento")),
-            "email": norm_email(cli.get("email")), "nome": cli.get("nome", ""),
-            "telefone": norm_phone(cli.get("telefone")), "oferta": norm_offer(w.get("oferta")), "plataforma": "B",
-        }
-        return {"evento": e, "via": "regra · plataforma B", "erros": _validate(e)}
-    return {"evento": None, "via": "desconhecido", "erros": ["formato não reconhecido pelas regras"]}
+_CHAVES = {
+    "id_venda": ("transaction", "transacao", "id_venda", "pedido", "order", "order_id", "ref", "codigo_pedido", "id"),
+    "oferta": ("offer_name", "product", "produto", "oferta", "offer", "sku", "plano", "code"),
+    "data": ("approved_at", "paid_at", "date", "data", "quando", "created_at", "data_evento", "when", "pago_em"),
+    "nome": ("name", "nome", "comprador", "cliente_nome", "customer_name"),
+    "telefone": ("phone", "telefone", "celular", "whatsapp", "fone"),
+    "valor": ("price", "valor", "amount", "total"),
+    "status": ("status", "situacao", "event", "evento", "tipo"),
+}
+_PALAVRAS_STATUS = {
+    "aprovada": ("paid", "pago", "aprovad", "approved", "completed", "confirmad"),
+    "reembolsada": ("refund", "reembols", "estorn", "chargeback", "devolvid"),
+    "cancelada": ("cancel",),
+}
 
 
-def heuristic_map(w: Any) -> dict:
-    """Plano B sem IA: procura campos pelo conteúdo e pelo nome da chave."""
-    found: dict[str, str] = {}
-
-    def walk(o: Any, path: list[str]) -> None:
-        if isinstance(o, dict):
-            for k, v in o.items():
-                walk(v, path + [k])
-            return
-        if isinstance(o, list):
-            for v in o:
-                walk(v, path)
-            return
-        k = ".".join(path).lower()
-        v = str(o)
-        if "email" not in found and "@" in v and "." in v:
-            found["email"] = v
-        elif "telefone" not in found and re.search(r"phone|tel|mobile|celular|whats", k):
-            found["telefone"] = v
-        elif "id_venda" not in found and re.search(r"transaction|order|venda|code|id", k) and re.search(r"\d", v) and not re.search(r"phone|tel", k):
-            found["id_venda"] = v
-        elif "data" not in found and re.search(r"date|data|_at|time", k):
-            found["data"] = v
-        elif "oferta" not in found and re.search(r"offer|oferta|product|produto|item|title|plan", k):
-            found["oferta"] = v
-        elif "nome" not in found and re.search(r"name|nome", k):
-            found["nome"] = v
-        if "tipo" not in found and re.search(r"event|evt|tipo|status|type", k):
-            st = _status_from(v)
-            if st:
-                found["tipo"] = st
-
-    walk(w, [])
-    return {
-        "id_venda": found.get("id_venda", ""), "tipo": found.get("tipo", ""), "data": norm_date(found.get("data")),
-        "email": norm_email(found.get("email")), "nome": found.get("nome", ""),
-        "telefone": norm_phone(found.get("telefone")), "oferta": norm_offer(found.get("oferta")), "plataforma": "?",
-    }
-
-
-def apply_event(vendas: list[dict], e: dict) -> tuple[list[dict], str]:
-    """Aplica um evento. O mesmo aviso repetido não duplica a venda (idempotente)."""
-    out = [dict(v) for v in vendas]
-    for v in out:
-        if v["id"] == e["id_venda"]:
-            if e["tipo"] == "reembolsada":
-                v["status"] = "reembolsada"
-            elif e["tipo"] == "aprovada" and v["status"] != "reembolsada":
-                v["status"] = "aprovada"
-            v["email"] = e.get("email") or v["email"]
-            v["telefone"] = e.get("telefone") or v["telefone"]
-            v["nome"] = e.get("nome") or v["nome"]
-            return out, "atualizada"
-    out.append({"id": e["id_venda"], "data": e["data"], "email": e["email"], "plataforma": e["plataforma"],
-                "oferta": e["oferta"], "status": e["tipo"], "telefone": e["telefone"], "nome": e["nome"]})
-    return out, "nova"
-
-
-# ---------- Conciliação ----------
-
-def _acao(tipo: str, prioridade: int, chave: str, **kw: Any) -> dict:
-    return {"id": f"{tipo}:{chave}", "tipo": tipo, "prioridade": prioridade, **kw}
-
-
-def reconcile(state: dict, cfg: dict | None = None) -> dict:
-    """Compara o que deveria existir (vendas válidas × ofertas) com o que existe (membros)."""
-    c = {**DEFAULTS, **(cfg or {})}
-    oferta_por_chave = {offer_key(o["oferta"]): o for o in state["ofertas"]}
-    membro_por_email = {norm_email(m["email"]): m for m in state["membros"]}
-    vinculos = state.get("vinculos", {})
-    acoes: list[dict] = []
-    usados: set[str] = set()
-    alunos: list[dict] = []
-
-    for v in state["vendas"]:
-        email = norm_email(v["email"])
-        oferta = oferta_por_chave.get(offer_key(v["oferta"]))
-        vence = add_months(v["data"], oferta["meses"]) if oferta else ""
-        vencido = bool(vence) and vence <= c["hoje"]
-        deve = v["status"] == "aprovada" and not vencido
-        email_com = vinculos.get(email, email)
-        m = membro_por_email.get(email_com)
-        if m:
-            usados.add(email_com)
-        alunos.append({"venda": v, "email": email, "oferta": oferta, "vence": vence, "vencido": vencido,
-                       "deve": deve, "membro": m, "email_com": email_com})
-
-    # Ofertas vendidas sem cadastro, agrupadas
-    sem_cadastro: dict[str, list[str]] = {}
-    for a in alunos:
-        if not a["oferta"] and a["venda"]["status"] == "aprovada":
-            sem_cadastro.setdefault(norm_offer(a["venda"]["oferta"]), []).append(a["email"])
-    for nome, emails in sem_cadastro.items():
-        acoes.append(_acao("cadastrar_oferta", 1, nome, oferta=nome, alunos=emails,
-                           titulo=f"Cadastrar a oferta “{nome}” na planilha",
-                           motivo=f"{len(emails)} venda(s) aprovada(s) desta oferta não têm grupo definido, então a automação não libera o acesso."))
-
-    def membros_livres() -> list[dict]:
-        return [m for m in state["membros"] if norm_email(m["email"]) not in usados]
-
-    for a in alunos:
-        v = a["venda"]
-        if a["deve"] and not a["membro"]:
-            melhor, score = None, 0.0
-            for m in membros_livres():
-                s = email_similarity(a["email"], norm_email(m["email"]))
-                if s >= c["limiar_email"] and s > score:
-                    melhor, score = m, s
-            if melhor:
-                usados.add(norm_email(melhor["email"]))
-                acoes.append(_acao("vincular_email", 2, a["email"], aluno=a["email"], venda=v["id"],
-                                   emailComunidade=melhor["email"], confianca=round(score, 2),
-                                   titulo=f"Vincular {a['email']} a {melhor['email']}",
-                                   motivo=f"Comprou com um e-mail e parece ter entrado na comunidade com outro (semelhança {round(score * 100)}%). Confirmar com o aluno antes de unir."))
-            elif not a["oferta"]:
-                acoes.append(_acao("liberar_bloqueado", 1, a["email"], aluno=a["email"], venda=v["id"], oferta=v["oferta"],
-                                   titulo=f"Liberar {a['email']}",
-                                   motivo=f"Pagou ({v['id']}, plataforma {v['plataforma']}) e está sem acesso. Bloqueado até a oferta “{v['oferta']}” ser cadastrada."))
-            else:
-                acoes.append(_acao("liberar", 1, a["email"], aluno=a["email"], venda=v["id"], grupo=a["oferta"]["grupo"],
-                                   titulo=f"Liberar {a['email']} no grupo {a['oferta']['grupo']}",
-                                   motivo=f"Pagou ({v['id']}, plataforma {v['plataforma']}) e não está na comunidade."))
-        elif a["deve"] and a["membro"]:
-            if a["oferta"] and a["oferta"]["grupo"] not in a["membro"]["grupos"]:
-                acoes.append(_acao("mover", 2, a["email"], aluno=a["email"], grupo=a["oferta"]["grupo"],
-                                   titulo=f"Colocar {a['email_com']} no grupo {a['oferta']['grupo']}",
-                                   motivo="Está na comunidade, mas fora do grupo que a oferta dá direito."))
-            u = a["membro"]["ultimo"]
-            dias_compra = days_between(v["data"], c["hoje"])
-            if u == "nunca" and dias_compra >= c["dias_nunca_acessou"]:
-                acoes.append(_acao("risco", 3, a["email"], aluno=a["email"], titulo=f"Contatar {a['email']}: nunca acessou",
-                                   motivo=f"Comprou há {dias_compra} dias e nunca entrou. Quem não vai a nenhuma aula ao vivo nos primeiros 30 dias raramente renova."))
-            elif re.match(r"^\d{4}-\d{2}-\d{2}$", u) and days_between(u, c["hoje"]) >= c["dias_sem_acesso"]:
-                d = days_between(u, c["hoje"])
-                acoes.append(_acao("risco", 3, a["email"], aluno=a["email"], titulo=f"Contatar {a['email']}: {d} dias sem acessar",
-                                   motivo=f"Último acesso em {fmt(u)}. Sinal de abandono no início do programa."))
-        elif not a["deve"] and a["membro"]:
-            porque = f"foi reembolsada ({v['id']})" if v["status"] == "reembolsada" else f"venceu em {fmt(a['vence'])} ({v['id']}, comprada em {fmt(v['data'])})"
-            acoes.append(_acao("remover", 1, a["email_com"], aluno=a["email_com"], venda=v["id"],
-                               titulo=f"Remover {a['email_com']} do grupo", motivo=f"Ainda tem acesso, mas a compra {porque}."))
-
-    for m in membros_livres():
-        acoes.append(_acao("revisar", 2, norm_email(m["email"]), aluno=m["email"],
-                           titulo=f"Revisar {m['email']}: sem venda encontrada",
-                           motivo=f"Está no grupo {', '.join(m['grupos'])}, mas nenhuma venda nas 3 plataformas explica o acesso. Pode ser bolsa, cortesia, outro e-mail ou acesso indevido."))
-
-    acoes.sort(key=lambda x: x["prioridade"])
-
-    def conta(*tipos: str) -> int:
-        return sum(1 for a in acoes if a["tipo"] in tipos)
-
-    resumo = {
-        "semAcesso": conta("liberar", "liberar_bloqueado", "vincular_email"),
-        "acessoIndevido": conta("remover", "revisar"),
-        "ofertasSemCadastro": conta("cadastrar_oferta"),
-        "emRisco": conta("risco"),
-        "total": len(acoes),
-        "saudaveis": sum(1 for a in alunos if a["deve"] and a["membro"]),
-    }
-    return {"acoes": acoes, "resumo": resumo}
-
-
-def apply_action(state: dict, acao: dict, extra: dict | None = None) -> dict:
-    """Simula o efeito de uma ação sobre o estado (a integração real chamaria a API das ferramentas)."""
-    extra = extra or {}
-    s = {**state, "membros": [dict(m, grupos=list(m["grupos"])) for m in state["membros"]],
-         "ofertas": [dict(o) for o in state["ofertas"]], "vinculos": dict(state.get("vinculos", {}))}
-    t = acao["tipo"]
-    if t == "liberar":
-        s["membros"].append({"email": acao["aluno"], "grupos": [acao["grupo"]], "nivel": "Básico", "ultimo": "recém-liberado"})
-    elif t in ("remover", "revisar"):
-        s["membros"] = [m for m in s["membros"] if norm_email(m["email"]) != norm_email(acao["aluno"])]
-    elif t == "vincular_email":
-        s["vinculos"][acao["aluno"]] = norm_email(acao["emailComunidade"])
-    elif t == "mover":
-        for m in s["membros"]:
-            if norm_email(m["email"]) == norm_email(acao["aluno"]):
-                m["grupos"].append(acao["grupo"])
-    elif t == "cadastrar_oferta":
-        s["ofertas"].append({"oferta": acao["oferta"], "preco": extra.get("preco") or "—",
-                             "grupo": extra.get("grupo") or "Alunos", "meses": int(extra.get("meses") or 12)})
-    return s
-
-
-# ---------- Ficha do aluno ----------
-
-def find_student(state: dict, q: str, cfg: dict | None = None) -> dict | None:
-    q = (q or "").strip().lower()
-    if not q:
-        return None
-    qphone = re.sub(r"\D", "", q)
-    r = reconcile(state, cfg)
-    alunos = _alunos_de(state, cfg)
-    def casa(x: dict) -> bool:
-        usuario = x["email"].split("@")[0]
-        nome = (x["venda"].get("nome") or "").lower()
-        return (x["email"] == q or x["email_com"] == q or usuario == q
-                or re.split(r"[._]", usuario)[0] == q            # "gabi" casa com "gabi.costa"
-                or (nome and (nome.split()[0] == q or q in nome))
-                or (len(qphone) >= 8 and norm_phone(x["venda"].get("telefone")).endswith(qphone)))
-
-    a = next((x for x in alunos if casa(x)), None)
-    membro = a["membro"] if a else next((m for m in state["membros"] if norm_email(m["email"]) == q), None)
-    if not a and not membro:
-        return None
-    email = a["email"] if a else norm_email(membro["email"])
-    pend = [x for x in r["acoes"] if email in (norm_email(x.get("aluno")), norm_email(x.get("emailComunidade")))
-            or (a and email in [norm_email(e) for e in x.get("alunos", [])])]
-    fila = next((f for f in state["fila"] if norm_email(f["email"]) == email), None)
-    tipos = {p["tipo"] for p in pend}
-    if tipos & {"liberar_bloqueado", "cadastrar_oferta"}:
-        situacao = "sem_acesso_oferta"
-    elif "liberar" in tipos:
-        situacao = "sem_acesso"
-    elif "vincular_email" in tipos:
-        situacao = "email_diferente"
-    elif "remover" in tipos:
-        situacao = "reembolsado" if a and a["venda"]["status"] == "reembolsada" else "vencido"
-    elif "revisar" in tipos:
-        situacao = "sem_venda"
+def _achatar(payload: Any, prefixo: str = "") -> dict[str, Any]:
+    plano: dict[str, Any] = {}
+    if isinstance(payload, dict):
+        for k, v in payload.items():
+            plano.update(_achatar(v, f"{prefixo}{k}."))
     else:
-        situacao = "ok"
-    return {"email": email, "venda": a["venda"] if a else None, "oferta": a["oferta"] if a else None,
-            "vence": a["vence"] if a else "", "membro": membro, "fila": fila, "pendencias": pend, "situacao": situacao}
+        plano[prefixo.rstrip(".")] = payload
+    return plano
 
 
-def _alunos_de(state: dict, cfg: dict | None) -> list[dict]:
-    """Reaproveita a mesma lógica de reconcile, devolvendo a lista de alunos."""
-    c = {**DEFAULTS, **(cfg or {})}
-    oferta_por_chave = {offer_key(o["oferta"]): o for o in state["ofertas"]}
-    membro_por_email = {norm_email(m["email"]): m for m in state["membros"]}
-    vinculos = state.get("vinculos", {})
-    out = []
-    for v in state["vendas"]:
-        email = norm_email(v["email"])
-        oferta = oferta_por_chave.get(offer_key(v["oferta"]))
-        vence = add_months(v["data"], oferta["meses"]) if oferta else ""
-        ec = vinculos.get(email, email)
-        out.append({"venda": v, "email": email, "oferta": oferta, "vence": vence, "membro": membro_por_email.get(ec), "email_com": ec})
-    return out
+def mapear_por_padroes(payload: Any, plataforma: str = "C") -> dict:
+    """Tenta montar um Evento a partir de um aviso desconhecido, só com regras.
+
+    Não grava nada: serve para uma pessoa conferir e decidir.
+    """
+    plano = _achatar(payload)
+    mapa: dict[str, str] = {}
+    bruto: dict[str, Any] = {"plataforma": plataforma}
+
+    for caminho, valor in plano.items():
+        if "email" not in bruto and isinstance(valor, str) and "@" in valor:
+            bruto["email"] = valor
+            mapa["email"] = caminho
+
+    for campo, chaves in _CHAVES.items():
+        for chave in chaves:  # a ordem das chaves é a prioridade
+            for caminho, valor in plano.items():
+                ultima = caminho.split(".")[-1].lower()
+                if campo in bruto or caminho in mapa.values():
+                    continue
+                if ultima == chave:
+                    bruto[campo] = valor
+                    mapa[campo] = caminho
+
+    if "status" in bruto:
+        texto = sem_acento(str(bruto["status"]))
+        bruto["status"] = next(
+            (s for s, palavras in _PALAVRAS_STATUS.items() if any(p in texto for p in palavras)),
+            bruto["status"],
+        )
+
+    evento, erros = validar_evento(bruto)
+    return {
+        "evento": evento.model_dump() if evento else None,
+        "mapa_campos": mapa,
+        "erros": erros,
+        "origem": "plano_b",
+    }
 
 
-# ---------- Respostas e nível ----------
+# ---------------------------------------------------------------------------
+# Aplicação idempotente de evento
+# ---------------------------------------------------------------------------
 
-def template_reply(ficha: dict, pergunta: str) -> str:
-    nome = ficha["venda"]["nome"].split(" ")[0] if ficha.get("venda") and ficha["venda"].get("nome") else ""
-    oi = f"Oi{', ' + nome if nome else ''}! "
-    p = (pergunta or "").lower()
-    if re.search(r"nível|nivel|avalia", p):
-        nv = ficha["membro"]["nivel"] if ficha.get("membro") else "Básico"
-        f = ficha.get("fila")
-        if f and f["status"] == "aguardando":
-            return oi + f"Hoje você está no nível {nv}. Seu pedido de avaliação de {fmt(f['pediu'])} está na fila. Enquanto isso, você pode fazer o teste rápido de nível pelo link da comunidade e já mudar de turma."
-        return oi + f"Hoje você está no nível {nv}. Se sentir que as aulas estão fáceis ou difíceis, faça o teste rápido de nível pelo link da comunidade."
-    s = ficha["situacao"]
-    if s in ("sem_acesso_oferta", "sem_acesso"):
-        return oi + f"Encontrei sua compra {ficha['venda']['id']} e ela está aprovada. Encaminhei seu caso para a equipe de acesso; você recebe o link do grupo por e-mail assim que for liberado. Desculpe a demora!"
-    if s == "email_diferente":
-        alvo = next(x for x in ficha["pendencias"] if x["tipo"] == "vincular_email")["emailComunidade"]
-        return oi + f"Sua compra {ficha['venda']['id']} está aprovada. Vi que você entrou na comunidade com outro e-mail. Pode me confirmar se {alvo} é seu? Assim eu uno as duas contas."
-    if s == "reembolsado":
-        return oi + f"Vi aqui que a compra {ficha['venda']['id']} foi reembolsada, por isso o acesso à comunidade foi encerrado. Se quiser voltar, posso te enviar as condições atuais."
-    if s == "vencido":
-        return oi + f"Seu programa começou em {fmt(ficha['venda']['data'])} e o período de 12 meses terminou em {fmt(ficha['vence'])}. Posso te mandar as opções de renovação?"
-    if s == "sem_venda":
-        return oi + "Não encontrei uma compra no seu e-mail. Pode me enviar o comprovante ou o e-mail usado no pagamento? Assim eu verifico rapidinho."
-    grupos = ", ".join(ficha["membro"]["grupos"]) if ficha.get("membro") else "Alunos"
-    nivel = ficha["membro"]["nivel"] if ficha.get("membro") else "Básico"
-    return oi + f"Está tudo certo com o seu acesso: você está no grupo {grupos}, nível {nivel}. Em que mais posso ajudar?"
-
-
-def heuristic_level(texto: str) -> dict:
-    t = (texto or "").lower()
-    if not t:
-        return {"nivel": "Básico", "confianca": 0.3, "motivo": "Sem autoavaliação."}
-    if re.search(r"morei|fluente|trabalho em ingl|reuni|apresent", t):
-        return {"nivel": "Intermediário", "confianca": 0.6, "motivo": "Usa ou já usou o inglês no dia a dia."}
-    if re.search(r"sem legenda|entendo|leio|e-?mail|trabalho", t):
-        return {"nivel": "Intermediário", "confianca": 0.5, "motivo": "Boa compreensão ou uso escrito; a fala precisa ser confirmada."}
-    if re.search(r"b[aá]sico|vergonha|come[cç]ando|zero", t):
-        return {"nivel": "Básico", "confianca": 0.6, "motivo": "Descreve nível inicial."}
-    return {"nivel": "Básico", "confianca": 0.3, "motivo": "Não foi possível concluir pela descrição."}
+def aplicar_evento(vendas: list[dict], evento: dict, hoje: str) -> tuple[list[dict], str]:
+    """Mesmo id_venda atualiza, não duplica. Retorna (vendas, 'criada'|'atualizada'|'sem_mudanca')."""
+    novas = [dict(v) for v in vendas]
+    registro = {
+        "id_venda": evento["id_venda"],
+        "plataforma": evento["plataforma"],
+        "oferta": evento["oferta"],
+        "email": evento["email"],
+        "nome": evento.get("nome"),
+        "telefone": evento.get("telefone"),
+        "data_compra": evento["data"],
+        "status": evento["status"],
+        "valor": evento.get("valor"),
+    }
+    for i, v in enumerate(novas):
+        if v["id_venda"] == registro["id_venda"]:
+            # A data da compra é a do primeiro aviso: reembolso não muda a data da compra.
+            registro["data_compra"] = v["data_compra"]
+            registro["plataforma"] = v["plataforma"]
+            for campo in ("nome", "telefone", "valor"):
+                registro[campo] = registro[campo] or v.get(campo)
+            mudou = any(v.get(k) != registro[k] for k in registro)
+            novas[i] = {**v, **registro, "atualizado_em": hoje if mudou else v.get("atualizado_em")}
+            return novas, "atualizada" if mudou else "sem_mudanca"
+    novas.append({**registro, "atualizado_em": hoje})
+    return novas, "criada"
 
 
-def stamp() -> str:
-    return datetime.now(timezone(timedelta(hours=-3))).strftime("%H:%M")
+# ---------------------------------------------------------------------------
+# Conciliação
+# ---------------------------------------------------------------------------
+
+def similaridade(a: str, b: str) -> float:
+    return SequenceMatcher(None, a, b).ratio()
 
 
-# ---------- Juiz da resposta (checagem determinística; o juiz LLM entraria aqui com o mesmo retorno) ----------
+def _acao(tipo: str, chave: str, titulo: str, motivo: str, evidencia: dict) -> dict:
+    return {
+        "id": f"{tipo}:{chave}",
+        "tipo": tipo,
+        "chave": chave,
+        "titulo": titulo,
+        "motivo": motivo,
+        "evidencia": evidencia,
+        "aplicavel": tipo not in TIPOS_SO_LEITURA,
+    }
 
-_CLAIM = re.compile(r"j[aá] (liberei|removi|cancelei|reembolsei|pedi|ativei|mudei)", re.I)
+
+def _nome(v: dict) -> str:
+    return v.get("nome") or v["email"]
 
 
-def judge_reply(ficha: dict, texto: str) -> dict:
-    """Confere a resposta contra a ficha: datas, IDs de venda e ações que o texto diz ter feito.
-    Devolve {"ok", "problemas"}. Reprovada = não envia; vai para a atendente com o motivo."""
-    problemas = []
-    venda = ficha.get("venda") or {}
-    permitidas = {fmt(venda["data"])} if venda.get("data") else set()
-    if ficha.get("vence"):
-        permitidas.add(fmt(ficha["vence"]))
-    for d in re.findall(r"\d{2}/\d{2}/\d{4}", texto):
-        if d not in permitidas:
-            problemas.append(f"data {d} não está na ficha")
-    for vid in re.findall(r"\bV\d{3}\b", texto):
-        if vid != venda.get("id"):
-            problemas.append(f"compra {vid} não é a deste aluno")
-    if _CLAIM.search(texto):
-        problemas.append("texto diz que uma ação foi feita, mas o chat não executa ações")
-    return {"ok": not problemas, "problemas": problemas}
+def venda_vigente(venda: dict, hoje: str, meses: int = DURACAO_MESES) -> bool:
+    return venda["status"] == "aprovada" and hoje <= vencimento(venda["data_compra"], meses)
+
+
+def conciliar(ofertas: list[dict], vendas: list[dict], membros: list[dict], hoje: str) -> list[dict]:
+    """Compara vendas x planilha de ofertas x comunidade e devolve as ações sugeridas."""
+    hoje_d = date.fromisoformat(hoje)
+    planilha = {chave_oferta(o["codigo"]): o for o in ofertas}
+    acoes: list[dict] = []
+
+    def meses(v: dict) -> int:
+        return int((planilha.get(chave_oferta(v["oferta"])) or {}).get("meses") or DURACAO_MESES)
+
+    def vigente(v: dict) -> bool:
+        return venda_vigente(v, hoje, meses(v))
+
+    membro_por_email: dict[str, dict] = {}
+    for m in membros:
+        membro_por_email[m["email"]] = m
+        if m.get("email_venda"):
+            membro_por_email[m["email_venda"]] = m
+
+    vendas_por_email: dict[str, list[dict]] = {}
+    for v in vendas:
+        vendas_por_email.setdefault(v["email"], []).append(v)
+
+    def tem_vigente(email: str) -> bool:
+        return any(vigente(v) for v in vendas_por_email.get(email, []))
+
+    orfaos = [m for m in membros if m["email"] not in vendas_por_email and m.get("email_venda") not in vendas_por_email]
+    orfaos_sugeridos: set[str] = set()
+    ofertas_faltando: dict[str, tuple[str, list[str]]] = {}
+
+    for v in sorted(vendas, key=lambda x: x["id_venda"]):
+        if v["status"] != "aprovada":
+            continue
+        venc = vencimento(v["data_compra"], meses(v))
+        membro = membro_por_email.get(v["email"])
+        oferta = planilha.get(chave_oferta(v["oferta"]))
+        evid = {
+            "id_venda": v["id_venda"], "email": v["email"], "oferta": v["oferta"],
+            "data_compra": v["data_compra"], "vencimento": venc, "plataforma": v["plataforma"],
+        }
+
+        if hoje > venc:
+            if membro and not tem_vigente(v["email"]):
+                acoes.append(_acao(
+                    "remover", membro["email"],
+                    f"Remover {_nome(v)} da comunidade",
+                    f"Acesso de {meses(v)} meses venceu em {_br(venc)} e o membro continua dentro.",
+                    {**evid, "membro": membro["email"]},
+                ))
+            continue
+
+        if oferta is None:
+            if not membro:
+                ofertas_faltando.setdefault(chave_oferta(v["oferta"]), (v["oferta"], []))[1].append(v["id_venda"])
+                acoes.append(_acao(
+                    "liberar_bloqueado", v["id_venda"],
+                    f"Liberar {_nome(v)} (bloqueado pela oferta)",
+                    f"Pagou a \"{v['oferta']}\", que não está na planilha. Cadastre a oferta antes de liberar.",
+                    evid,
+                ))
+            continue
+
+        grupo = oferta.get("grupo") or "Alunos"
+        if membro:
+            if grupo not in grupos_de(membro):  # "estou no grupo errado"
+                acoes.append(_acao(
+                    "liberar", v["id_venda"],
+                    f"Colocar {_nome(v)} no grupo {grupo}",
+                    f"Está na comunidade, mas fora do grupo \"{grupo}\" que a oferta dá direito.",
+                    {**evid, "membro": membro["email"], "grupo": grupo, "grupos_atuais": membro.get("grupos")},
+                ))
+            continue
+
+        candidatos = [(similaridade(v["email"], m["email"]), m) for m in orfaos if m["email"] not in orfaos_sugeridos]
+        melhor = max(candidatos, key=lambda c: c[0], default=None)
+        if melhor and melhor[0] >= LIMIAR_SIMILARIDADE:
+            orfaos_sugeridos.add(melhor[1]["email"])
+            acoes.append(_acao(
+                "vincular_email", v["id_venda"],
+                f"Vincular {melhor[1]['email']} à compra de {v['email']}",
+                f"E-mail da compra diferente do e-mail da comunidade (similaridade {melhor[0]:.2f}).",
+                {**evid, "membro": melhor[1]["email"], "similaridade": round(melhor[0], 2)},
+            ))
+        else:
+            acoes.append(_acao(
+                "liberar", v["id_venda"],
+                f"Liberar acesso de {_nome(v)}",
+                f"Compra aprovada e vigente, sem acesso à comunidade (grupo \"{grupo}\").",
+                {**evid, "grupo": grupo},
+            ))
+
+    for _, (nome_oferta, ids) in sorted(ofertas_faltando.items()):
+        acoes.append(_acao(
+            "cadastrar_oferta", nome_oferta,
+            f"Cadastrar \"{nome_oferta}\" na planilha de ofertas",
+            f"Oferta vendida que não está na planilha; {len(ids)} aluno(s) pagaram e estão bloqueados.",
+            {"oferta": nome_oferta, "vendas": ids},
+        ))
+
+    # Reembolsados/cancelados que continuam com acesso
+    for email, vs in sorted(vendas_por_email.items()):
+        encerradas = [v for v in vs if v["status"] in ("reembolsada", "cancelada")]
+        membro = membro_por_email.get(email)
+        if encerradas and membro and not tem_vigente(email):
+            v = encerradas[0]
+            acoes.append(_acao(
+                "remover", membro["email"],
+                f"Remover {_nome(v)} da comunidade",
+                f"Venda {v['id_venda']} {v['status']} e o membro continua com acesso.",
+                {"id_venda": v["id_venda"], "status": v["status"], "email": email, "membro": membro["email"]},
+            ))
+
+    # Membro sem venda correspondente (e sem sugestão de vínculo)
+    for m in sorted(orfaos, key=lambda x: x["email"]):
+        if m["email"] in orfaos_sugeridos:
+            continue
+        acoes.append(_acao(
+            "revisar", f"membro/{m['email']}",
+            f"Conferir membro sem venda: {m['email']}",
+            "Está na comunidade, mas nenhuma venda tem esse e-mail. Pode ser cortesia, equipe ou acesso indevido.",
+            {"membro": m["email"], "ultimo_acesso": m.get("ultimo_acesso")},
+        ))
+
+    # Duplicidade: duas compras aprovadas e vigentes do mesmo e-mail em até 30 dias
+    for email, vs in sorted(vendas_por_email.items()):
+        vigentes = sorted((v for v in vs if vigente(v)), key=lambda v: v["data_compra"])
+        for a, b in itertools.pairwise(vigentes):
+            if (_d(b["data_compra"]) - _d(a["data_compra"])).days <= JANELA_DUPLICIDADE_DIAS:
+                acoes.append(_acao(
+                    "revisar", f"duplicidade/{email}",
+                    f"Possível compra em dobro: {email}",
+                    f"Vendas {a['id_venda']} e {b['id_venda']} em menos de {JANELA_DUPLICIDADE_DIAS} dias. Uma pessoa confere antes de qualquer estorno.",
+                    {"email": email, "vendas": [a["id_venda"], b["id_venda"]]},
+                ))
+                break
+
+    # Risco de abandono: só para quem tem acesso legítimo
+    for m in sorted(membros, key=lambda x: x["email"]):
+        emails = {m["email"], m.get("email_venda")} - {None}
+        vigentes = [v for e in emails for v in vendas_por_email.get(e, []) if vigente(v)]
+        if not vigentes:
+            continue
+        ultimo = _d(m.get("ultimo_acesso"))
+        # sem data de entrada na comunidade, conta a partir da compra
+        entrou = _d(m.get("entrou_em")) or min(_d(v["data_compra"]) for v in vigentes)
+        if ultimo and (hoje_d - ultimo).days > DIAS_SEM_ACESSO_RISCO:
+            motivo = f"Sem acessar há {(hoje_d - ultimo).days} dias."
+        elif not ultimo and (hoje_d - entrou).days > DIAS_NUNCA_ACESSOU_RISCO:
+            motivo = f"Nunca acessou; comprou há {(hoje_d - entrou).days} dias. Quem falta às aulas ao vivo no primeiro mês raramente renova."
+        else:
+            continue
+        acoes.append(_acao(
+            "risco", m["email"], f"Aluno em risco: {_nome(vigentes[0])}", motivo,
+            {"membro": m["email"], "ultimo_acesso": m.get("ultimo_acesso"), "desde": entrou.isoformat()},
+        ))
+
+    return acoes
+
+
+def resumo(acoes: list[dict]) -> dict:
+    conta = {t: 0 for t in TIPOS_ACAO}
+    for a in acoes:
+        conta[a["tipo"]] += 1
+    return {
+        "pagantes_sem_acesso": conta["liberar"] + conta["liberar_bloqueado"] + conta["vincular_email"],
+        "acessos_indevidos": conta["remover"],
+        "ofertas_sem_cadastro": conta["cadastrar_oferta"],
+        "alunos_em_risco": conta["risco"],
+        "para_revisar": conta["revisar"],
+        "por_tipo": conta,
+        "total": len(acoes),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Ficha do aluno
+# ---------------------------------------------------------------------------
+
+def montar_ficha(email: str, vendas: list[dict], membros: list[dict], acoes: list[dict], hoje: str) -> dict:
+    minhas = [v for v in vendas if v["email"] == email]
+    membro = next((m for m in membros if m["email"] == email or m.get("email_venda") == email), None)
+    if membro:
+        emails = {membro["email"], membro.get("email_venda")} - {None}
+        minhas = [v for v in vendas if v["email"] in emails]
+    vigente = any(venda_vigente(v, hoje) for v in minhas)
+    if vigente and membro:
+        situacao = "com acesso"
+    elif vigente:
+        situacao = "pagou e está sem acesso"
+    elif membro:
+        situacao = "com acesso sem contrato vigente"
+    else:
+        situacao = "sem contrato e sem acesso"
+    chaves = {email} | ({membro["email"]} if membro else set()) | {v["id_venda"] for v in minhas}
+    pendentes = [
+        a for a in acoes
+        if a["chave"] in chaves or a["chave"].split("/")[-1] in chaves
+        or a["evidencia"].get("email") in chaves or a["evidencia"].get("membro") in chaves
+    ]
+    nome = next((v.get("nome") for v in minhas if v.get("nome")), None) or (membro or {}).get("nome")
+    return {
+        "email": email,
+        "nome": nome or nome_do_email(email),
+        "telefone": next((v.get("telefone") for v in minhas if v.get("telefone")), None),
+        "situacao": situacao,
+        "vendas": [
+            {**v, "vencimento": vencimento(v["data_compra"]), "vigente": venda_vigente(v, hoje)}
+            for v in sorted(minhas, key=lambda x: x["data_compra"])
+        ],
+        "membro": membro,
+        "acoes_pendentes": pendentes,
+    }
+
+
+def nome_do_email(email: str) -> str:
+    """'ana.souza@x' -> 'Ana Souza' (os anexos não trazem nome; os webhooks trazem)."""
+    partes = re.split(r"[._\-]", email.split("@")[0])
+    return " ".join(p.capitalize() for p in partes[:2] if p)
+
+
+def buscar_emails(q: str, vendas: list[dict], membros: list[dict]) -> list[str]:
+    """Busca por e-mail, primeiro nome ou telefone. Retorna e-mails de compra (ou da comunidade)."""
+    q = (q or "").strip()
+    if not q:
+        return []
+    achados: list[str] = []
+    email_q = normalizar_email(q)
+    digitos = re.sub(r"\D", "", q)
+    nome_q = sem_acento(q).split()[0]
+    pessoas = [(v["email"], v.get("nome") or nome_do_email(v["email"]), v.get("telefone")) for v in vendas]
+    pessoas += [(m.get("email_venda") or m["email"], m.get("nome") or nome_do_email(m["email"]), None) for m in membros]
+    for email, nome, tel in pessoas:
+        por_email = "@" in q and email_q and email_q in email
+        por_tel = len(digitos) >= 8 and tel and re.sub(r"\D", "", tel).endswith(digitos[-8:])
+        por_nome = "@" not in q and not digitos and nome and sem_acento(nome).split()[0] == nome_q
+        if (por_email or por_tel or por_nome) and email not in achados:
+            achados.append(email)
+    return achados
+
+
+def _br(iso: str) -> str:
+    return date.fromisoformat(iso).strftime("%d/%m/%Y")
+
+
+def contexto_minimo(ficha: dict) -> dict:
+    """Só o que o modelo precisa para redigir (LGPD): sem e-mail, telefone ou valor."""
+    ultima = ficha["vendas"][-1] if ficha["vendas"] else None
+    membro = ficha.get("membro") or {}
+    return {
+        "primeiro_nome": (ficha.get("nome") or "aluno(a)").split()[0],
+        "situacao": ficha["situacao"],
+        "id_compra": ultima["id_venda"] if ultima else None,
+        "oferta": ultima["oferta"] if ultima else None,
+        "data_compra": _br(ultima["data_compra"]) if ultima else None,
+        "vencimento": _br(ultima["vencimento"]) if ultima else None,
+        "status_compra": ultima["status"] if ultima else None,
+        "nivel": membro.get("nivel"),
+        "pendencias": [a["titulo"] for a in ficha.get("acoes_pendentes", []) if a["tipo"] != "risco"],
+    }
+
+
+def resposta_padrao(ficha: dict, categoria: str) -> str:
+    """Plano B da redação: modelo de texto por regra, só com fatos da ficha."""
+    c = contexto_minimo(ficha)
+    ola = f"Olá, {c['primeiro_nome']}! Obrigado por escrever."
+    if categoria == "acesso":
+        if c["situacao"] == "com acesso":
+            corpo = (f"Sua compra {c['id_compra']} está ativa até {c['vencimento']} e o seu cadastro na comunidade está ativo. "
+                     "Se ainda não conseguir entrar, responda com um print da tela que a equipe verifica.")
+        elif c["situacao"] == "pagou e está sem acesso":
+            corpo = (f"Encontramos sua compra {c['id_compra']} de {c['data_compra']}. "
+                     "A equipe vai verificar o seu acesso e te avisa por aqui assim que estiver resolvido.")
+        else:
+            corpo = "Não encontramos uma compra ativa com este e-mail. Pode nos enviar o e-mail usado no pagamento?"
+    elif categoria == "aula_ao_vivo":
+        corpo = "O calendário e os links das aulas ao vivo ficam na comunidade. A equipe vai confirmar o horário da sua turma."
+    elif categoria == "nivel":
+        nivel = f" Hoje seu nível registrado é {c['nivel']}." if c.get("nivel") else ""
+        corpo = f"Você pode enviar a autoavaliação de nível agora; um professor confirma na primeira aula ao vivo.{nivel}"
+    elif categoria == "conteudo":
+        corpo = "Obrigado pelo aviso sobre o material. A equipe vai verificar e te responde por aqui."
+    else:
+        corpo = "A equipe vai ler sua mensagem e te responde por aqui."
+    return f"{ola} {corpo}"
+
+
+# ---------------------------------------------------------------------------
+# Juiz determinístico da resposta
+# ---------------------------------------------------------------------------
+
+_RE_DATA = re.compile(r"\b(\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})\b")
+_RE_ID = re.compile(r"\b(V\d{3,}|[ABC]-\d{3,})\b", re.IGNORECASE)
+_RE_FEITO = {
+    "liberar": re.compile(r"\b(j[aá] )?(liberei|liberamos|foi liberad[oa]|est[aá] liberad[oa]|acesso (j[aá] )?liberado|adicionei|adicionamos)\b", re.IGNORECASE),
+    "remover": re.compile(r"\b(removi|removemos|foi removid[oa])\b", re.IGNORECASE),
+    "reembolso": re.compile(r"\b(reembolsei|reembolsamos|reembolso (foi|j[aá]) (feito|realizado|processado|aprovado)|estornei|estornamos|estorno (foi|j[aá]) (feito|realizado))\b", re.IGNORECASE),
+    "cancelar": re.compile(r"\b(cancelei|cancelamos|foi cancelad[oa])\b", re.IGNORECASE),
+    "vincular": re.compile(r"\b(vinculei|vinculamos|atualizei (o|seu) e-?mail)\b", re.IGNORECASE),
+}
+
+
+def juiz(texto: str, ficha: dict | None, acoes_feitas: list[str] | None = None) -> dict:
+    """Confere uma resposta contra a ficha: datas, IDs de compra e ações ditas como feitas.
+
+    acoes_feitas: tipos de ação já registrados na auditoria para esse aluno (ex.: ['liberar']).
+    """
+    problemas: list[str] = []
+    ficha = ficha or {"vendas": [], "membro": None}
+    acoes_feitas = acoes_feitas or []
+
+    datas_validas: set[str] = set()
+    for v in ficha.get("vendas", []):
+        datas_validas |= {v["data_compra"], v["vencimento"]}
+    membro = ficha.get("membro") or {}
+    datas_validas |= {d for d in (membro.get("entrou_em"), membro.get("ultimo_acesso")) if d}
+
+    for bruto in _RE_DATA.findall(texto):
+        if normalizar_data(bruto) not in datas_validas:
+            problemas.append(f"Data {bruto} não confere com a ficha.")
+
+    ids_validos = {v["id_venda"].upper() for v in ficha.get("vendas", [])}
+    for bruto in _RE_ID.findall(texto):
+        if bruto.upper() not in ids_validos:
+            problemas.append(f"ID de compra {bruto} não pertence a este aluno.")
+
+    equivalencia = {"liberar": ("liberar", "liberar_bloqueado"), "remover": ("remover",),
+                    "vincular": ("vincular_email",), "reembolso": (), "cancelar": ()}
+    for acao, padrao in _RE_FEITO.items():
+        m = padrao.search(texto)
+        if m and not any(t in acoes_feitas for t in equivalencia[acao]):
+            problemas.append(f"Diz que a ação foi feita (\"{m.group(0)}\"), mas não há registro dela.")
+
+    return {"aprovado": not problemas, "problemas": problemas, "origem": "regra"}
+
+
+# ---------------------------------------------------------------------------
+# Filtro de risco e destino da mensagem
+# ---------------------------------------------------------------------------
+
+_TERMOS_RISCO = re.compile(
+    r"\b(reembols\w*|cancel\w*|cobran\w*|cobrad\w*|cobrar\w*|estorn\w*|processo|processar|procon|"
+    r"chargeback|advogad\w*|devolu\w* do dinheiro|meu dinheiro de volta)\b"
+)
+# "a aula de quinta foi cancelada?" é logística (19% do suporte), não risco financeiro
+_CANCELAMENTO_DE_AULA = re.compile(r"\b(aula|live|encontro|turma|professor)\b")
+_CANCELAMENTO_DE_COMPRA = re.compile(r"\b(assinatura|curso|compra|plano|matricula|programa|contrato|pagamento)\b")
+
+CATEGORIAS = ("acesso", "aula_ao_vivo", "nivel", "financeiro", "conteudo", "outros")
+LIMIAR_AGENTE = 0.7
+
+
+def filtro_risco(texto: str) -> str | None:
+    """Devolve o termo de risco encontrado (sem acento, minúsculo) ou None."""
+    t = sem_acento(texto)
+    for m in _TERMOS_RISCO.finditer(t):
+        termo = m.group(0)
+        if termo.startswith("cancel") and _CANCELAMENTO_DE_AULA.search(t) and not _CANCELAMENTO_DE_COMPRA.search(t):
+            continue
+        return termo
+    return None
+
+
+def destino(categoria: str, confianca: float, termo_risco: str | None = None) -> str:
+    if termo_risco or categoria == "financeiro" or confianca < LIMIAR_AGENTE:
+        return "pessoa"
+    return "agente"
+
+
+# ---------------------------------------------------------------------------
+# Sugestão de nível pela autoavaliação (texto livre)
+# ---------------------------------------------------------------------------
+
+NIVEIS = ("Básico", "Intermediário", "Avançado")
+
+_SINAIS_NIVEL = (
+    # (peso, padrão sem acento, rótulo para a justificativa)
+    (2, r"sem legenda", "entende sem legenda"),
+    (2, r"fluente", "diz ser fluente"),
+    (2, r"(reunio\w*|apresenta\w*) em ingles", "reuniões/apresentações em inglês"),
+    (2, r"morei \w+ anos?|morei (dois|tres|varios) anos", "morou anos fora"),
+    (1, r"\bmorei\b", "morou fora"),
+    (1, r"\bentendo\b", "entende"),
+    (1, r"\bseries?\b|\bfilmes?\b", "séries/filmes"),
+    (1, r"uso (o )?ingles", "usa inglês"),
+    (1, r"e-?mails?", "escreve e-mails"),
+    (1, r"\bleio\b|\bviajo\b", "lê/viaja"),
+    (-1, r"\bbasico\b|comecando|\bpouco\b|nao sei nada", "diz saber pouco"),
+    (-2, r"\btravo\b|\btrava\b|vergonha de falar|nao consigo falar|tenho vergonha", "trava para falar"),
+)
+
+
+def sugerir_nivel_regra(texto: str) -> dict:
+    """Plano B: sinais de palavras na autoavaliação. Fala pesa porque o curso é de conversação."""
+    if not texto or not texto.strip():
+        raise ValueError("autoavaliação vazia")
+    t = sem_acento(texto)
+    pontos, sinais, usados = 0, [], set()
+    for peso, padrao, rotulo in _SINAIS_NIVEL:
+        if re.search(padrao, t) and rotulo not in usados:
+            if rotulo == "morou fora" and "morou anos fora" in usados:
+                continue
+            pontos += peso
+            sinais.append(f"{rotulo} ({peso:+d})")
+            usados.add(rotulo)
+    nivel = "Básico" if pontos <= 0 else "Intermediário" if pontos <= 2 else "Avançado"
+    return {
+        "nivel": nivel,
+        "confianca": 0.5 if sinais else 0.3,
+        "justificativa": f"Pontos {pontos:+d}: " + (", ".join(sinais) if sinais else "nenhum sinal reconhecido") + ".",
+        "origem": "regra",
+        "revisao": "Professor confirma na primeira aula ao vivo.",
+    }

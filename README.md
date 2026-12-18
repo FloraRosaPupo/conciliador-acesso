@@ -1,42 +1,90 @@
-# Conciliador de acesso (protótipo)
+# Conciliador de acesso
 
-Protótipo do desafio de produto SpeakJourney. Backend em Python (FastAPI + SQLite) com as regras de negócio, e um front HTML servido pelo próprio backend. Dados fictícios do enunciado.
+Protótipo funcional para o desafio de produto da vaga de Analista de Tech e IA. Numa escola de inglês online, **acesso e grupo errado** são o maior motivo de suporte (31%). O sistema cruza **vendas × planilha de ofertas × comunidade**, diz o que fazer com cada aluno e usa **IA local** onde há texto livre ou formato imprevisível: triagem do suporte, aviso de venda em formato novo, rascunho de resposta e sugestão de nível.
 
-## Como rodar
+> **O LLM lê, a regra decide.** Quem tem direito a acesso, vencimento, reembolso e destino da mensagem é regra em código, testada. O modelo classifica, traduz, redige e sugere; toda saída dele passa por esquema e pela regra, e há plano B quando ele falha.
 
-```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pytest -q                       # 7 testes das regras
-uvicorn app.main:app --reload   # abre http://localhost:8000
+Dados: anexos A a E do enunciado (fictícios), data de referência 03/12/2026. As mensagens de suporte e o aviso da plataforma C são **inventados** (o enunciado não traz exemplo).
+
+## Descrição
+
+| Problema (do enunciado) | O que o protótipo faz |
+|---|---|
+| "Oferta Janeiro" vendida e fora da planilha: Elisa, Fabio e Helena pagaram e estão bloqueados | `cadastrar_oferta` + `liberar_bloqueado`; liberar só funciona depois de cadastrar (409 antes) |
+| Gabi comprou com um e-mail e entrou na comunidade com outro | Sugere `vincular_email` por similaridade (0,83 ≥ 0,8) |
+| Carla e Julia reembolsadas, Leo vencido (12 meses), todos ainda dentro | `remover` (nunca remove quem tem outra compra vigente) |
+| Marcos na comunidade sem venda | `revisar`: uma pessoa decide (403 ao tentar aplicar) |
+| Bruno 12 dias sem acessar; Diego nunca acessou | `risco`: quem falta no primeiro mês raramente renova |
+| "Estou no grupo errado" | Membro fora do grupo que a oferta dá direito gera `liberar` com o grupo |
+| Avisos em formatos diferentes (anexo E) | A e B lidos por regra; formato novo traduzido pela IA local e conferido valor a valor no aviso original |
+| Suporte com mais de 24 h de espera nos picos | Filtro de risco → IA classifica → regra decide o destino; rascunho de resposta conferido por um juiz |
+| Fila de nível de 3 semanas, 60% nunca avaliados | IA lê a autoavaliação em texto livre e sugere Básico/Intermediário/Avançado na hora; professor confirma |
+
+Com os anexos, o painel mostra **11 ações**.
+
+## Stack e bibliotecas
+- Python 3.12+, FastAPI, Pydantic v2, SQLite (PostgreSQL em produção), httpx
+- IA local: [Ollama](https://ollama.com), saída presa a JSON Schema e validada por Pydantic
+  - `qwen2.5:1.5b`: triagem do suporte e tradução de aviso
+  - `qwen2.5:7b`: rascunho de resposta e sugestão de nível
+- Linha de base clássica: scikit-learn (TF-IDF + regressão logística)
+- Interface: um único `front/index.html` servido pela API (Space Grotesk + Inter, modo claro/escuro com `light-dark()`)
+- Qualidade: pytest, ruff, Playwright (verificação manual da interface), GitHub Actions
+
+## Funcionalidades
+- **IA local sempre visível**: a barra lateral mostra se o Ollama está online, quais modelos estão na memória (CPU/GPU) e cada chamada (tarefa, tempo, tokens, se a resposta foi aceita ou recusada pelo esquema).
+- **Visão geral**: 4 indicadores e as ações agrupadas por intenção (liberar quem pagou, tirar acesso indevido, uma pessoa decide), com evidência; o servidor recalcula antes de aplicar e grava tudo na auditoria.
+- **Avisos de venda**: os exemplos do anexo E e um formato novo; a tela mostra cada etapa e quem decidiu (regra, IA local, plano B). Idempotente: o mesmo `id_venda` atualiza, não duplica.
+- **Ficha do aluno** por nome, e-mail ou telefone; rascunho de resposta com só os campos necessários (sem e-mail/telefone/valor: LGPD) e **juiz** que reprova data fora da ficha, ID de outro aluno e "já liberei" sem registro.
+- **Triagem do suporte**: a caixa de entrada é classificada mensagem a mensagem, ao vivo, com confiança, destino e origem; dá para comparar IA local, palavras-chave e TF-IDF na mesma mensagem.
+- **Nível**: fila do anexo D com a sugestão da regra e da IA lado a lado.
+- **Avaliação dos modelos**: as três abordagens no mesmo conjunto, com os erros da IA.
+
+## Como executar
+```powershell
+uv venv .venv; uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+# abra http://localhost:8000  (contrato da API em /docs)
+```
+IA local (opcional): instale o Ollama e rode `ollama pull qwen2.5:1.5b` e `ollama pull qwen2.5:7b`. Sem o Ollama, tudo funciona pelos planos B. Para desligar de propósito: `$env:LLM_PROVIDER="nenhum"`.
+
+Testes e gate (mesmos comandos da CI):
+```powershell
+.venv\Scripts\ruff.exe check app tests scripts
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe scripts\avaliar.py          # falha se uma meta cair
+.venv\Scripts\python.exe scripts\avaliar.py --llm    # mede também o modelo local
 ```
 
-Opcional: `export ANTHROPIC_API_KEY=...` liga a IA nos dois pontos com texto livre (classificação de mensagens e tradução de formato novo de aviso). Sem a chave, tudo continua funcionando com regras, e o que seria da IA vai para revisão humana.
-
 ## Estrutura
+```
+app/rules.py       regras puras: normalização, avisos A/B, conciliação, ficha, juiz, filtro de risco, nível
+app/db.py          SQLite: schema, dados dos anexos, auditoria (caminho lido na hora da conexão)
+app/llm.py         Ollama com JSON Schema, registro de atividade, plano B por palavras-chave
+app/avaliacao.py   pipeline de classificação (o mesmo da API) e métricas
+app/main.py        API com guardrails
+front/index.html   interface
+docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato OpenAPI, entrega
+```
 
-- `app/rules.py`: regras puras (normalização, parse dos avisos A e B, conciliação, ficha, resposta de modelo fixo). Não depende de banco nem de IA.
-- `app/db.py`: SQLite, schema e dados de exemplo.
-- `app/llm.py`: chamadas opcionais ao LLM. Termos de risco (reembolso, cancelamento) nunca passam por ele.
-- `app/main.py`: API. Ações só são aplicadas se o servidor recalcular e confirmar; ações de revisão e risco são recusadas; liberação de oferta não cadastrada é bloqueada.
-- `front/index.html`: interface que consome a API.
-- `tests/test_rules.py`: testes das regras com o cenário do enunciado.
+## Validação e limites
+- **109 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
+- **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**. Para números reais: ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
+- **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):
 
-## Endpoints principais
+  | Abordagem | Acurácia | Financeiro → pessoa | Erros no agente | Automação | Latência |
+  |---|---|---|---|---|---|
+  | Palavras-chave (gate) | 96,7% | 100% | 0 | 70% | 0,1 ms |
+  | TF-IDF (leave-one-out) | 33,3% | 100% | 0 | 0% | ~2 ms |
+  | qwen2.5:1.5b | 66,7% | 100% | 0 | 0% | ~8 s |
+  | qwen2.5:7b | 90,0% | 100% | 0 | 77% | ~20 s |
 
-- `GET /api/painel`: ações e resumo do dia.
-- `POST /api/acoes/aplicar`: aplica uma ação confirmada pelas regras.
-- `POST /api/webhooks`: recebe aviso de plataforma A ou B; formato desconhecido vai para o LLM (se houver) e depois para a validação.
-- `POST /api/avisos/mapear`: plano B por padrões, sem gravar.
-- `GET /api/alunos?q=`: ficha única do aluno.
-- `POST /api/ficha/resposta`: resposta sugerida, marcada para revisão antes de enviar.
-- `POST /api/niveis/sugerir`: sugestão de nível com confiança.
-- `POST /api/suporte/classificar`: classificação de mensagem; risco vai direto para humano.
-- `POST /api/reset`: volta aos dados do enunciado.
+  O **7b passa no gate**: os 3 erros dele foram todos para "financeiro", que a regra manda para uma pessoa, e uma resposta com confiança acima de 1 foi barrada pelo esquema e caiu no plano B. O 1.5b devolveu confiança 0,5 em quase tudo (nada foi ao agente); um prompt alternativo fez a confiança subir para ~0,95 em tudo, inclusive nos erros. A confiança de modelo pequeno não é calibrada, e por isso o limiar é regra. O 7b é a melhor opção medida, mas ~20 s por mensagem em CPU só serve para triagem em lote ou com GPU.
+- Em todas as abordagens, financeiro foi 100% para uma pessoa e nenhum erro chegaria ao agente: isso vem do filtro de risco e do limiar, não do modelo.
+- **Nível**: o 1.5b respondia "Intermediário" para qualquer texto e chegou a devolver confiança 1,5 (o Ollama não aplica `minimum`/`maximum` do esquema; o Pydantic barrou). Passou para o 7b, que separou os casos do anexo D em teste manual, a 30–90 s por aluno em CPU. Não há medição sistemática de nível.
+- Rascunho no 7b leva de 1 a 2 minutos em CPU. O juiz é determinístico: pega datas, IDs e ação dita como feita, mas **não pega promessa vaga** ("liberaremos imediatamente") nem tom.
+- Custo da API da Anthropic **não foi medido**, só estimado a partir de tokens medidos localmente (tokenizadores diferentes).
+- Não há integração real com plataformas de pagamento nem com a comunidade; webhooks não verificam assinatura; não há autenticação na API.
 
-## Limitações conhecidas
-
-- SQLite e sem autenticação: é protótipo, não produção. Produção usaria PostgreSQL e webhooks reais.
-- A sugestão de nível hoje usa regras simples; o LLM entraria no mesmo formato de saída.
-- Não há avaliação com conjunto rotulado ainda. As métricas de precisão e recall são o próximo passo do plano.
+## Licença
+MIT.

@@ -1,4 +1,43 @@
+# Python
 .venv/
-data.db
+venv/
 __pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# testes e lint
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# banco local do protótipo (recriado a partir dos anexos ao subir)
+dados.sqlite
+*.sqlite
+*.sqlite-journal
+*.db
+
+# segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# logs e temporários
+*.log
+*.tmp
+.playwright-mcp/
+
+# editores e sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# configuração local do Claude Code
+.claude/settings.local.json

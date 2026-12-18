@@ -1,25 +1,30 @@
-name: ci
+name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
+  pull_request:
 
 jobs:
-  testes-e-avaliacao:
+  testes:
     runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: nenhum   # a CI nunca depende de modelo: mede a linha de base determinística
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
+          cache: pip
       - name: Instalar dependências
         run: pip install -r requirements.txt
-
-      - name: Testes das regras
+      - name: Lint
+        run: ruff check app tests scripts
+      - name: Testes
         run: pytest -q
-
-      - name: Avaliação do classificador (metas)
+      - name: Gate de métricas (escreve a tabela no resumo do job)
         run: python scripts/avaliar.py
+      - name: Contrato OpenAPI atualizado
+        run: |
+          python scripts/gerar_contrato.py
+          git diff --exit-code docs/contrato/openapi.json

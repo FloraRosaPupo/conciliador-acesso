@@ -1,0 +1,15 @@
+[project]
+name = "conciliador-acesso"
+version = "0.1.0"
+description = "Protótipo: conciliador de acesso (vendas x ofertas x comunidade). O LLM lê, a regra decide."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# B008: Body()/Query() em parâmetros é o padrão do FastAPI
+# RUF001/RUF003: textos em português com aspas e travessões de propósito
+ignore = ["B008", "RUF001", "RUF003", "E501"]
