@@ -33,6 +33,28 @@ TIPOS_ACAO = (
     "risco",
 )
 TIPOS_SO_LEITURA = ("revisar", "risco")  # nunca aplicadas automaticamente
+GRUPO_PADRAO = "Alunos"  # grupo da comunidade quando a planilha não diz outro (anexo B/C)
+
+
+def efeito_da_acao(acao: dict, vendas: list[dict], hoje: str) -> tuple[str, tuple]:
+    """Traduz uma ação confirmada na operação de banco a executar: (nome da função em db, argumentos).
+
+    A decisão (grupo, duração, quem entra) fica aqui, com teste; a API só executa.
+    """
+    tipo, ev = acao["tipo"], acao["evidencia"]
+    if tipo == "cadastrar_oferta":
+        # grupo e duração padrão da escola; o preço fica para a equipe confirmar
+        return "cadastrar_oferta", (acao["id"].partition(":")[2], None, GRUPO_PADRAO, DURACAO_MESES)
+    if tipo == "liberar":
+        if ev.get("membro"):
+            return "adicionar_grupo", (ev["membro"], ev["grupo"])
+        venda = next(v for v in vendas if v["id_venda"] == ev["id_venda"])
+        return "adicionar_membro", (venda["email"], venda.get("nome"), hoje, ev.get("grupo") or GRUPO_PADRAO)
+    if tipo == "remover":
+        return "remover_membro", (ev["membro"],)
+    if tipo == "vincular_email":
+        return "vincular_email", (ev["membro"], ev["email"])
+    raise ValueError(f"Ação sem efeito definido: {tipo}")
 
 
 # ---------------------------------------------------------------------------
@@ -502,7 +524,7 @@ def conciliar(ofertas: list[dict], vendas: list[dict], membros: list[dict], hoje
                 ))
             continue
 
-        grupo = oferta.get("grupo") or "Alunos"
+        grupo = oferta.get("grupo") or GRUPO_PADRAO
         if membro:
             if grupo not in grupos_de(membro):  # "estou no grupo errado"
                 acoes.append(_acao(

@@ -368,3 +368,34 @@ def test_nivel_regra_anexo_d(texto, nivel):
 def test_nivel_regra_recusa_texto_vazio():
     with pytest.raises(ValueError):
         rules.sugerir_nivel_regra("  ")
+
+
+# --- efeito das ações: a decisão fica na regra, a API só executa -------------
+
+def test_efeito_cadastrar_oferta_usa_grupo_e_duracao_padrao():
+    acao = {"id": "cadastrar_oferta:Oferta Janeiro", "tipo": "cadastrar_oferta", "evidencia": {}}
+    assert rules.efeito_da_acao(acao, [], "2026-12-03") == (
+        "cadastrar_oferta", ("Oferta Janeiro", None, rules.GRUPO_PADRAO, rules.DURACAO_MESES))
+
+
+def test_efeito_liberar_membro_existente_so_adiciona_grupo():
+    acao = {"id": "liberar:V001", "tipo": "liberar", "evidencia": {"id_venda": "V001", "membro": "a@x.com", "grupo": "Alunos"}}
+    assert rules.efeito_da_acao(acao, [], "2026-12-03") == ("adicionar_grupo", ("a@x.com", "Alunos"))
+
+
+def test_efeito_liberar_quem_nao_e_membro_cria_membro_com_data_de_hoje():
+    venda = {"id_venda": "V005", "email": "elisa@x.com", "nome": "Elisa Rocha"}
+    acao = {"id": "liberar:V005", "tipo": "liberar", "evidencia": {"id_venda": "V005"}}
+    assert rules.efeito_da_acao(acao, [venda], "2026-12-03") == (
+        "adicionar_membro", ("elisa@x.com", "Elisa Rocha", "2026-12-03", rules.GRUPO_PADRAO))
+
+
+def test_efeito_de_tipo_so_leitura_e_recusado():
+    with pytest.raises(ValueError):
+        rules.efeito_da_acao({"id": "risco:x", "tipo": "risco", "evidencia": {}}, [], "2026-12-03")
+
+
+def test_toda_operacao_de_efeito_existe_no_banco():
+    # regressão: a API chama db.<operação> pelo nome; um nome errado só quebraria ao clicar em Aplicar
+    for op in ("cadastrar_oferta", "adicionar_grupo", "adicionar_membro", "remover_membro", "vincular_email"):
+        assert callable(getattr(db, op))

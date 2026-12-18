@@ -2,14 +2,14 @@
 
 ## Em 5 linhas (o que o formulário pede)
 1. **Organização:** li os anexos, escolhi o fluxo de acesso (31% do suporte, causa determinística), escrevi as specs com critérios de aceite antes do código (SDD) e liguei cada critério a um teste.
-2. **Tempo:** **[preencher pela candidata: horas reais; o limite sugerido era 4 h e, se foi ultrapassado, declarar aqui]**.
+2. **Tempo:** cerca de 4 h, em 2 dias: 1 h de planejamento (ler o desafio e os anexos, escolher o fluxo, escrever a especificação), 2 h de execução e validação, e 1 h de testes manuais na interface. Coube porque trabalhei com *spec-driven development*: escrevi primeiro a especificação, com critérios de aceite ligados a testes, e o Claude Code implementou a partir dela; eu conferia pelos testes e pela tela, sem revisar linha por linha. Assim sobrou tempo para medir a IA local (1.5b contra 7b) em vez de supor que funcionava.
 3. **Ferramentas e IAs:** Claude Code (Claude Opus 5.5) para specs, código, testes e documentação, com revisão minha; Ollama com qwen2.5:1.5b e 7b como IA do produto, rodando local (dados não saem da máquina); Playwright para conferir a interface.
 4. **Princípio:** o LLM lê, a regra decide; toda saída de modelo passa por esquema, por regra e tem plano B; medi os modelos em vez de supor.
 5. **Com mais tempo:** ~300 mensagens reais rotuladas por duas pessoas, calibrar a confiança, modo sombra de 2 a 4 semanas, medir a API da Anthropic no mesmo conjunto e integrar a plataforma que mais gera bloqueio.
 
 ## Como a IA foi usada para construir rápido
 - **Spec → código → teste em ciclo curto**: o Claude Code escreveu regras, API e testes a partir das specs; eu defini o problema, as prioridades, as regras de honestidade e a escolha da IA local, e revisei.
-- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (109 testes, sem depender do modelo).
+- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (114 testes, sem depender do modelo).
 - **A IA do produto foi testada como software**: o mesmo pipeline roda na API e no script de avaliação, com gate na CI.
 
 ## O que a medição ensinou (30 mensagens inventadas, mesmo pipeline da API)

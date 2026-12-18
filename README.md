@@ -68,7 +68,7 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 ```
 
 ## Validação e limites
-- **109 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
+- **114 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
 - **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**. Para números reais: ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
 - **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):
 
@@ -84,7 +84,9 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 - **Nível**: o 1.5b respondia "Intermediário" para qualquer texto e chegou a devolver confiança 1,5 (o Ollama não aplica `minimum`/`maximum` do esquema; o Pydantic barrou). Passou para o 7b, que separou os casos do anexo D em teste manual, a 30–90 s por aluno em CPU. Não há medição sistemática de nível.
 - Rascunho no 7b leva de 1 a 2 minutos em CPU. O juiz é determinístico: pega datas, IDs e ação dita como feita, mas **não pega promessa vaga** ("liberaremos imediatamente") nem tom.
 - Custo da API da Anthropic **não foi medido**, só estimado a partir de tokens medidos localmente (tokenizadores diferentes).
-- Não há integração real com plataformas de pagamento nem com a comunidade; webhooks não verificam assinatura; não há autenticação na API.
+- Não há integração real com plataformas de pagamento nem com a comunidade; webhooks não verificam assinatura (HMAC), então quem souber o endereço pode simular uma venda; não há autenticação na API (qualquer um pode aplicar ações ou chamar `/api/reset`).
+- **Feito para um processo só:** a atividade da IA, os caches e o aquecimento do modelo vivem na memória do servidor. Com vários workers, cada um teria o seu. Em produção: fila de tarefas, PostgreSQL com migrações e os avisos processados de forma assíncrona.
+- A interface é testada por conferência do HTML e verificada manualmente no navegador (Playwright) em 390, 900, 1366 e 1920 px; não há teste de ponta a ponta na CI.
 
 ## Licença
 MIT.

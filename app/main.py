@@ -109,22 +109,11 @@ def aplicar_acao(entrada: AplicarEntrada) -> dict:
         if acao is None:
             _recusar(acao_id, 409, "Ação não confirmada pela regra (já aplicada, inexistente ou dados mudaram).")
 
-    ev, hoje = acao["evidencia"], db.data_referencia()
-    if acao["tipo"] == "cadastrar_oferta":
-        # grupo e duração padrão da escola; preço fica para a equipe confirmar
-        db.cadastrar_oferta(chave, None, "Alunos", 12)
-    elif acao["tipo"] == "liberar":
-        venda = next(v for v in d["vendas"] if v["id_venda"] == ev["id_venda"])
-        if ev.get("membro"):
-            db.adicionar_grupo(ev["membro"], ev["grupo"])
-        else:
-            db.adicionar_membro(venda["email"], venda.get("nome"), hoje, ev.get("grupo") or "Alunos")
-    elif acao["tipo"] == "remover":
-        db.remover_membro(ev["membro"])
-    elif acao["tipo"] == "vincular_email":
-        db.vincular_email(ev["membro"], ev["email"])
+    # a regra decide o efeito (grupo, duração, quem entra); aqui só se executa
+    operacao, args = rules.efeito_da_acao(acao, d["vendas"], db.data_referencia())
+    getattr(db, operacao)(*args)
 
-    db.registrar(acao["tipo"], acao_id, "aplicada", {"motivo": acao["motivo"], "evidencia": ev})
+    db.registrar(acao["tipo"], acao_id, "aplicada", {"motivo": acao["motivo"], "evidencia": acao["evidencia"]})
     return {"ok": True, "aplicada": acao, "origem": "regra", "painel": painel()}
 
 
