@@ -8,3 +8,5 @@ Abordagem: especificação antes do código, com critérios de aceite ligados a 
 - `rastreabilidade.md`: tabela que liga cada CA ao teste que o verifica.
 
 Regra: quando um comportamento muda, a especificação muda primeiro, depois o teste e o código.
+
+- `entrega/`: relato de processo (planejamento, escolha da trilha, alternativas de IA descartadas) e mapa de 1 página do desafio de produto.
