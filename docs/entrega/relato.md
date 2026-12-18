@@ -9,7 +9,7 @@
 
 ## Como a IA foi usada para construir rápido
 - **Spec → código → teste em ciclo curto**: o Claude Code escreveu regras, API e testes a partir das specs; eu defini o problema, as prioridades, as regras de honestidade e a escolha da IA local, e revisei.
-- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (105 testes, sem depender do modelo).
+- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (107 testes, sem depender do modelo).
 - **A IA do produto foi testada como software**: o mesmo pipeline roda na API e no script de avaliação, com gate na CI.
 
 ## O que a medição ensinou (30 mensagens inventadas, mesmo pipeline da API)
@@ -20,6 +20,9 @@ Saída de `scripts/avaliar.py --llm` nesta máquina (só CPU):
 | Palavras-chave (gate) | 96,7% | 100% | 0 | 70% | 0,1 ms |
 | TF-IDF + reg. logística (leave-one-out) | 33,3% | 100% | 0 | 0% | 1,4 ms |
 | qwen2.5:1.5b | 66,7% | 100% | 0 | 0% | ~8 s |
+| qwen2.5:7b | 90,0% | 100% | 0 | 77% | ~20 s |
+
+- **O 7b é o primeiro modelo que passa no gate**: acerta 90% e automatiza 77%. Os 3 erros dele foram todos para "financeiro", ou seja, para uma pessoa. Uma resposta com confiança acima de 1 foi barrada pelo esquema e caiu no plano B. O custo é o tempo: ~20 s por mensagem em CPU.
 
 - **Palavras-chave otimistas**: escritas pela mesma pessoa que escreveu e rotulou as mensagens.
 - **O 1.5b não calibra a confiança**: com o prompt atual, devolve 0,5 em quase tudo (nada vai ao agente). Com um prompt que explicava melhor o campo, passou a devolver ~0,95 em tudo, inclusive em 3 de 10 erros, o que levaria erros ao agente. Mantive o prompt seguro; o limiar continua sendo regra.

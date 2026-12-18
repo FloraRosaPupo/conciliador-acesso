@@ -1,0 +1,145 @@
+{
+  "n": 30,
+  "acuracia": 0.9,
+  "por_categoria": {
+    "acesso": {
+      "precisao": 1.0,
+      "recall": 0.778,
+      "f1": 0.875,
+      "suporte": 9
+    },
+    "aula_ao_vivo": {
+      "precisao": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "suporte": 6
+    },
+    "nivel": {
+      "precisao": 1.0,
+      "recall": 0.75,
+      "f1": 0.857,
+      "suporte": 4
+    },
+    "financeiro": {
+      "precisao": 0.571,
+      "recall": 1.0,
+      "f1": 0.727,
+      "suporte": 4
+    },
+    "conteudo": {
+      "precisao": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "suporte": 3
+    },
+    "outros": {
+      "precisao": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "suporte": 4
+    }
+  },
+  "matriz": {
+    "acesso": {
+      "acesso": 7,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 2,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "aula_ao_vivo": {
+      "acesso": 0,
+      "aula_ao_vivo": 6,
+      "nivel": 0,
+      "financeiro": 0,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "nivel": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 3,
+      "financeiro": 1,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "financeiro": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 4,
+      "conteudo": 0,
+      "outros": 0
+    },
+    "conteudo": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 0,
+      "conteudo": 3,
+      "outros": 0
+    },
+    "outros": {
+      "acesso": 0,
+      "aula_ao_vivo": 0,
+      "nivel": 0,
+      "financeiro": 0,
+      "conteudo": 0,
+      "outros": 4
+    }
+  },
+  "recall_financeiro_pessoa": 1.0,
+  "erros_no_agente": 0,
+  "taxa_automacao": 0.767,
+  "latencia_media_ms": 20428.56,
+  "modo": "llm",
+  "origens": {
+    "regra": 2,
+    "modelo": 27,
+    "plano_b": 1,
+    "classico": 0
+  },
+  "quedas_plano_b": [
+    {
+      "id": 14,
+      "motivo": "saída fora do esquema: Input should be less than or equal to 1"
+    }
+  ],
+  "erros": [
+    {
+      "id": 3,
+      "texto": "Paguei com um e-mail e na comunidade uso outro. Como resolvo?",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.8555555555555556,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 8,
+      "texto": "Entrei uma vez e agora a plataforma pede para comprar de novo.",
+      "esperado": "acesso",
+      "previsto": "financeiro",
+      "confianca": 0.75,
+      "destino": "pessoa",
+      "origem": "modelo"
+    },
+    {
+      "id": 18,
+      "texto": "Faz três semanas que pedi minha avaliação e ninguém respondeu.",
+      "esperado": "nivel",
+      "previsto": "financeiro",
+      "confianca": 0.5556,
+      "destino": "pessoa",
+      "origem": "modelo"
+    }
+  ],
+  "tokens_medios": {
+    "entrada": 243,
+    "saida": 62
+  },
+  "modelo": "qwen2.5:7b",
+  "medido_em": "2026-12-18",
+  "observacao": "Medido na máquina da candidata (CPU/GPU local). Latência inclui o filtro de risco, que não chama o modelo. Conjunto inventado."
+}

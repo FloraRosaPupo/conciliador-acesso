@@ -68,9 +68,18 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 ```
 
 ## Validação e limites
-- **105 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
+- **107 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
 - **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**. Para números reais: ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
-- **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm.json`): o `qwen2.5:1.5b` acertou 66,7% das categorias, levou ~8 s por mensagem e devolveu confiança 0,5 em quase tudo, então **nenhuma mensagem foi ao agente** (0% de automação). Um prompt alternativo fez a confiança subir para ~0,95 em tudo, inclusive nos erros, o que levaria erros ao agente: a confiança do modelo pequeno não é calibrada, e por isso o limiar é regra. TF-IDF com leave-one-out acertou 33% (30 exemplos é pouco).
+- **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):
+
+  | Abordagem | Acurácia | Financeiro → pessoa | Erros no agente | Automação | Latência |
+  |---|---|---|---|---|---|
+  | Palavras-chave (gate) | 96,7% | 100% | 0 | 70% | 0,1 ms |
+  | TF-IDF (leave-one-out) | 33,3% | 100% | 0 | 0% | ~2 ms |
+  | qwen2.5:1.5b | 66,7% | 100% | 0 | 0% | ~8 s |
+  | qwen2.5:7b | 90,0% | 100% | 0 | 77% | ~20 s |
+
+  O **7b passa no gate**: os 3 erros dele foram todos para "financeiro", que a regra manda para uma pessoa, e uma resposta com confiança acima de 1 foi barrada pelo esquema e caiu no plano B. O 1.5b devolveu confiança 0,5 em quase tudo (nada foi ao agente); um prompt alternativo fez a confiança subir para ~0,95 em tudo, inclusive nos erros. A confiança de modelo pequeno não é calibrada, e por isso o limiar é regra. O 7b é a melhor opção medida, mas ~20 s por mensagem em CPU só serve para triagem em lote ou com GPU.
 - Em todas as abordagens, financeiro foi 100% para uma pessoa e nenhum erro chegaria ao agente: isso vem do filtro de risco e do limiar, não do modelo.
 - **Nível**: o 1.5b respondia "Intermediário" para qualquer texto e chegou a devolver confiança 1,5 (o Ollama não aplica `minimum`/`maximum` do esquema; o Pydantic barrou). Passou para o 7b, que separou os casos do anexo D em teste manual, a 30–90 s por aluno em CPU. Não há medição sistemática de nível.
 - Rascunho no 7b leva de 1 a 2 minutos em CPU. O juiz é determinístico: pega datas, IDs e ação dita como feita, mas **não pega promessa vaga** ("liberaremos imediatamente") nem tom.

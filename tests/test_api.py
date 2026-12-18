@@ -273,6 +273,17 @@ def test_interface_troca_secao_quando_o_hash_muda(cliente):
     assert 'addEventListener("hashchange"' in cliente.get("/").text
 
 
+def test_interface_conta_quedas_do_plano_b_como_lista(cliente):
+    # regressão: a tela mostrava "[object Object] queda(s)" porque quedas_plano_b é uma lista de {id, motivo}
+    html = cliente.get("/").text
+    assert "Array.isArray(m.quedas_plano_b)" in html and "quedas(m).length" in html
+
+
+def test_interface_tem_menu_recolhido_em_tela_pequena(cliente):
+    html = cliente.get("/").text
+    assert 'id="btn-menu"' in html and ".lateral.menu-aberto nav" in html
+
+
 def test_reembolso_do_anexo_nao_duplica_a_venda(cliente):
     antes = copy.deepcopy(db.load()["vendas"])
     cliente.post("/api/webhooks", json=AVISO_B_ANEXO)
