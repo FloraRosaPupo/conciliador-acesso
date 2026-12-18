@@ -273,6 +273,19 @@ def test_interface_troca_secao_quando_o_hash_muda(cliente):
     assert 'addEventListener("hashchange"' in cliente.get("/").text
 
 
+def test_interface_escala_com_a_tela(cliente):
+    # regressão: medidas fixas em px deixavam texto pequeno/cortado no celular e a tela vazia em monitor grande
+    import re
+    html = cliente.get("/").text
+    assert "html { font-size: clamp(16px" in html
+    assert not re.search(r"font-size:\s*(?:[0-9]|1[01])(?:\.\d+)?px", html)  # nenhuma fonte abaixo de 12px
+
+
+def test_interface_servida_sem_cache(cliente):
+    # regressão: o navegador continuava mostrando a tela antiga ("[object Object] queda(s)") depois da correção
+    assert cliente.get("/").headers["cache-control"] == "no-cache"
+
+
 def test_interface_conta_quedas_do_plano_b_como_lista(cliente):
     # regressão: a tela mostrava "[object Object] queda(s)" porque quedas_plano_b é uma lista de {id, motivo}
     html = cliente.get("/").text

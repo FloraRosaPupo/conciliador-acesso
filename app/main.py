@@ -379,4 +379,5 @@ def resetar() -> dict:
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(FRONT)
+    # no-cache: o navegador sempre confere a versão; sem isso, a tela antiga continuava aberta depois de uma correção
+    return FileResponse(FRONT, headers={"Cache-Control": "no-cache"})

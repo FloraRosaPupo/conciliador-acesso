@@ -68,7 +68,7 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 ```
 
 ## Validação e limites
-- **107 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
+- **109 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
 - **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**. Para números reais: ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
 - **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):
 

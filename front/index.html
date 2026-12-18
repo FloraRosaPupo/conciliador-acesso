@@ -26,60 +26,63 @@
   --vermelho-fundo: light-dark(#fdecea, #331614);
   --roxo: light-dark(#5b32d6, #b49bff);
   --roxo-fundo: light-dark(#efeafe, #231a40);
-  --raio: 12px;
+  --raio: 0.75rem;
   --sombra: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);
   font-family: Inter, system-ui, sans-serif;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--fundo); color: var(--texto); font-size: 14px; line-height: 1.5; }
+/* Tudo é medido em rem: a base cresce com a largura da tela.
+   Celular a notebook (até ~1440 px): 16 px. Monitor grande: até 20 px, e a interface acompanha. */
+html { font-size: clamp(16px, 0.42vw + 10px, 20px); }
+body { margin: 0; background: var(--fundo); color: var(--texto); font-size: 0.875rem; line-height: 1.5; }
 h1, h2, h3, .marca { font-family: "Space Grotesk", Inter, sans-serif; letter-spacing: -.01em; }
-h1 { font-size: 24px; margin: 0; }
-h2 { font-size: 16px; margin: 0 0 4px; }
-h3 { font-size: 14px; margin: 0; }
+h1 { font-size: 1.5rem; margin: 0; }
+h2 { font-size: 1rem; margin: 0 0 4px; }
+h3 { font-size: 0.875rem; margin: 0; }
 p { margin: 0; }
 button { font: inherit; cursor: pointer; }
-code, pre, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; }
+code, pre, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.7812rem; }
 a { color: var(--cobalto); }
 
 /* ---------- estrutura ---------- */
-.app { display: grid; grid-template-columns: 272px 1fr; min-height: 100vh; }
-.lateral { background: var(--painel); border-right: 1px solid var(--linha); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; padding: 0 6px; }
-.marca .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--cobalto); color: #fff; display: grid; place-items: center; font-size: 15px; }
-.marca small { display: block; font-family: Inter, sans-serif; font-weight: 500; font-size: 11.5px; color: var(--suave); }
-nav .grupo { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding: 0 10px; margin: 12px 0 4px; }
-nav button { display: flex; width: 100%; align-items: center; gap: 10px; border: 0; background: none; color: var(--texto); padding: 8px 10px; border-radius: 8px; text-align: left; }
+.app { display: grid; grid-template-columns: clamp(15rem, 17%, 19rem) minmax(0, 1fr); min-height: 100vh; }
+.lateral { background: var(--painel); border-right: 1px solid var(--linha); padding: 1.25rem 0.875rem; display: flex; flex-direction: column; gap: 1.125rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.marca { display: flex; align-items: center; gap: 0.625rem; font-weight: 700; font-size: 1rem; padding: 0 0.375rem; }
+.marca .logo { width: 1.875rem; height: 1.875rem; border-radius: 0.5rem; background: var(--cobalto); color: #fff; display: grid; place-items: center; font-size: 0.9375rem; }
+.marca small { display: block; font-family: Inter, sans-serif; font-weight: 500; font-size: 0.75rem; color: var(--suave); }
+nav .grupo { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding: 0 0.625rem; margin: 0.75rem 0 4px; }
+nav button { display: flex; width: 100%; align-items: center; gap: 0.625rem; border: 0; background: none; color: var(--texto); padding: 0.5rem 0.625rem; border-radius: 0.5rem; text-align: left; }
 nav button:hover { background: var(--painel-2); }
 nav button[aria-current="page"] { background: var(--cobalto-claro); color: var(--cobalto); font-weight: 600; }
 :root:not([data-theme="light"]) nav button[aria-current="page"] { color: light-dark(var(--cobalto), #9db4ff); }
-nav .ic { width: 18px; text-align: center; opacity: .85; }
-nav .cont { margin-left: auto; font-size: 11.5px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 99px; padding: 0 7px; color: var(--suave); }
+nav .ic { width: 1.125rem; text-align: center; opacity: .85; }
+nav .cont { margin-left: auto; font-size: 0.75rem; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 6.1875rem; padding: 0 0.4375rem; color: var(--suave); }
 
-.principal { padding: 28px 36px 60px; max-width: 1240px; width: 100%; }
-.topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-.topo .sub { color: var(--suave); margin-top: 4px; max-width: 760px; }
-.topo .acoes-topo { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
-.chip-data { border: 1px solid var(--linha); background: var(--painel); border-radius: 99px; padding: 5px 12px; font-size: 12.5px; color: var(--suave); }
+.principal { padding: 1.75rem clamp(1rem, 3%, 3rem) 3.75rem; max-width: 92rem; width: 100%; margin: 0 auto; }
+.topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.375rem; }
+.topo .sub { color: var(--suave); margin-top: 4px; max-width: 47.5rem; }
+.topo .acoes-topo { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+.chip-data { border: 1px solid var(--linha); background: var(--painel); border-radius: 6.1875rem; padding: 0.3125rem 0.75rem; font-size: 0.7812rem; color: var(--suave); }
 
 .cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); }
-.cartao > .cab { padding: 16px 18px 12px; border-bottom: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.cartao > .cab p { color: var(--suave); font-size: 13px; }
-.cartao > .corpo { padding: 16px 18px; }
-.grade-2 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.grade-meio { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-.pilha { display: flex; flex-direction: column; gap: 18px; }
+.cartao > .cab { padding: 1rem 1.125rem 0.75rem; border-bottom: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+.cartao > .cab p { color: var(--suave); font-size: 0.8125rem; }
+.cartao > .corpo { padding: 1rem 1.125rem; }
+.grade-2 { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 1.125rem; align-items: start; }
+.grade-meio { display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem; align-items: start; }
+.pilha { display: flex; flex-direction: column; gap: 1.125rem; }
 .oculto { display: none !important; }
 
 /* ---------- botões, selos ---------- */
-.btn { border: 1px solid var(--linha); background: var(--painel); color: var(--texto); padding: 7px 14px; border-radius: 8px; font-weight: 500; }
+.btn { border: 1px solid var(--linha); background: var(--painel); color: var(--texto); padding: 0.4375rem 0.875rem; border-radius: 0.5rem; font-weight: 500; }
 .btn:hover { border-color: var(--suave); }
 .btn.primario { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
 .btn.primario:hover { filter: brightness(1.1); }
-.btn.peq { padding: 4px 10px; font-size: 12.5px; }
+.btn.peq { padding: 4px 0.625rem; font-size: 0.7812rem; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
-.selo { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.selo { display: inline-flex; align-items: center; gap: 0.3125rem; font-size: 0.75rem; font-weight: 600; border-radius: 6.1875rem; padding: 2px 0.5625rem; white-space: nowrap; }
 .selo.regra { background: var(--cobalto-claro); color: light-dark(var(--cobalto), #9db4ff); }
 .selo.modelo { background: var(--roxo-fundo); color: var(--roxo); }
 .selo.plano_b { background: var(--ambar-fundo); color: var(--ambar); }
@@ -88,178 +91,183 @@ nav .cont { margin-left: auto; font-size: 11.5px; background: var(--painel-2); b
 .selo.neutro { background: var(--painel-2); color: var(--suave); border: 1px solid var(--linha); }
 .selo.pessoa { background: var(--ambar-fundo); color: var(--ambar); }
 .selo.agente { background: var(--verde-fundo); color: var(--verde); }
-.aviso-dados { font-size: 12.5px; color: var(--suave); background: var(--painel-2); border: 1px dashed var(--linha); border-radius: 8px; padding: 8px 12px; }
+.aviso-dados { font-size: 0.7812rem; color: var(--suave); background: var(--painel-2); border: 1px dashed var(--linha); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
 
 /* ---------- KPIs ---------- */
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-.kpi { padding: 16px 18px; }
-.kpi .rot { color: var(--suave); font-size: 12.5px; font-weight: 500; }
-.kpi .val { font-family: "Space Grotesk", sans-serif; font-size: 32px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
-.kpi .dica { font-size: 12px; color: var(--suave); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.875rem; margin-bottom: 1.125rem; }
+.kpi { padding: 1rem 1.125rem; }
+.kpi .rot { color: var(--suave); font-size: 0.7812rem; font-weight: 500; }
+.kpi .val { font-family: "Space Grotesk", sans-serif; font-size: 2rem; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+.kpi .dica { font-size: 0.75rem; color: var(--suave); }
 .kpi.alerta .val { color: var(--vermelho); }
 .kpi.atencao .val { color: var(--ambar); }
 .kpi.info .val { color: light-dark(var(--cobalto), #9db4ff); }
 
 /* ---------- ações ---------- */
-.grupo-acoes + .grupo-acoes { margin-top: 18px; }
-.grupo-acoes .titulo-grupo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.grupo-acoes .titulo-grupo .barra { width: 4px; height: 18px; border-radius: 2px; }
-.acao { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 10px; background: var(--painel); }
-.acao + .acao { margin-top: 8px; }
+.grupo-acoes + .grupo-acoes { margin-top: 1.125rem; }
+.grupo-acoes .titulo-grupo { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.grupo-acoes .titulo-grupo .barra { width: 4px; height: 1.125rem; border-radius: 2px; }
+.acao { display: grid; grid-template-columns: 1fr auto; gap: 0.375rem 0.875rem; padding: 0.75rem 0.875rem; border: 1px solid var(--linha); border-radius: 0.625rem; background: var(--painel); }
+.acao + .acao { margin-top: 0.5rem; }
 .acao .t { font-weight: 600; }
-.acao .m { color: var(--suave); font-size: 13px; grid-column: 1; }
-.acao .ev { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1; }
-.acao .ev span { font-size: 11.5px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 6px; padding: 1px 7px; color: var(--suave); }
-.acao .lado { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; justify-content: center; }
+.acao .m { color: var(--suave); font-size: 0.8125rem; grid-column: 1; }
+.acao .ev { display: flex; flex-wrap: wrap; gap: 0.375rem; grid-column: 1; }
+.acao .ev span { font-size: 0.75rem; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 0.375rem; padding: 1px 0.4375rem; color: var(--suave); }
+.acao .lado { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 0.375rem; justify-content: center; }
 .acao.feita { opacity: .55; }
-.msg-acao { font-size: 12.5px; max-width: 220px; text-align: right; }
+.msg-acao { font-size: 0.7812rem; max-width: 13.75rem; text-align: right; }
 .msg-acao.erro { color: var(--vermelho); }
 .msg-acao.ok { color: var(--verde); }
 
 .linha-tempo { list-style: none; margin: 0; padding: 0; }
-.linha-tempo li { display: grid; grid-template-columns: 10px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linha); font-size: 13px; }
+.linha-tempo li { display: grid; grid-template-columns: 0.625rem 1fr; gap: 0.625rem; padding: 0.5rem 0; border-bottom: 1px solid var(--linha); font-size: 0.8125rem; }
 .linha-tempo li:last-child { border-bottom: 0; }
-.linha-tempo .ponto { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--suave); }
+.linha-tempo .ponto { width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-top: 0.375rem; background: var(--suave); }
 .linha-tempo .ponto.aplicada, .linha-tempo .ponto.criada, .linha-tempo .ponto.atualizada { background: var(--verde); }
 .linha-tempo .ponto.recusada, .linha-tempo .ponto.recusado { background: var(--vermelho); }
-.linha-tempo .q { color: var(--suave); font-size: 12px; }
-.vazio { color: var(--suave); font-size: 13px; padding: 10px 0; text-align: center; }
+.linha-tempo .q { color: var(--suave); font-size: 0.75rem; }
+.vazio { color: var(--suave); font-size: 0.8125rem; padding: 0.625rem 0; text-align: center; }
 
 /* ---------- pipeline ---------- */
 .pipeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.etapa { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 14px; }
-.etapa:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--linha); }
-.etapa .num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--linha); background: var(--painel); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--suave); }
+.etapa { display: grid; grid-template-columns: 1.75rem 1fr; gap: 0.75rem; position: relative; padding-bottom: 0.875rem; }
+.etapa:not(:last-child)::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 2px; background: var(--linha); }
+.etapa .num { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--linha); background: var(--painel); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: var(--suave); }
 .etapa.feita .num { border-color: var(--verde); color: var(--verde); }
 .etapa.falhou .num { border-color: var(--vermelho); color: var(--vermelho); }
 .etapa.pulada .num { border-style: dashed; }
 .etapa.rodando .num { border-color: var(--roxo); color: var(--roxo); animation: pulso 1.2s infinite; }
-.etapa .cab-etapa { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.etapa .det { color: var(--suave); font-size: 13px; margin-top: 2px; }
+.etapa .cab-etapa { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.etapa .det { color: var(--suave); font-size: 0.8125rem; margin-top: 2px; }
 .etapa .det b { color: var(--texto); font-weight: 600; }
 @keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(91 50 214 / .35); } 50% { box-shadow: 0 0 0 6px rgb(91 50 214 / 0); } }
 
 /* ---------- formulários ---------- */
-textarea, input[type="text"], input[type="search"], select { width: 100%; font: inherit; color: var(--texto); background: var(--painel-2); border: 1px solid var(--linha); border-radius: 8px; padding: 9px 11px; }
+textarea, input[type="text"], input[type="search"], select { width: 100%; font: inherit; color: var(--texto); background: var(--painel-2); border: 1px solid var(--linha); border-radius: 0.5rem; padding: 0.5625rem 0.6875rem; }
 textarea:focus, input:focus, select:focus { outline: 2px solid var(--cobalto); outline-offset: -1px; }
-textarea.json { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; min-height: 230px; }
-.linha-form { display: flex; gap: 8px; align-items: center; }
-.rotulo { font-size: 12.5px; font-weight: 600; color: var(--suave); margin: 12px 0 6px; display: block; }
-.segmentos { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
-.segmentos button { border: 0; background: var(--painel); color: var(--suave); padding: 6px 12px; font-size: 12.5px; }
+textarea.json { font-family: ui-monospace, Consolas, monospace; font-size: 0.7812rem; min-height: 14.375rem; }
+.linha-form { display: flex; gap: 0.5rem; align-items: center; }
+.rotulo { font-size: 0.7812rem; font-weight: 600; color: var(--suave); margin: 0.75rem 0 0.375rem; display: block; }
+.segmentos { display: inline-flex; border: 1px solid var(--linha); border-radius: 0.5rem; overflow: hidden; }
+.segmentos button { border: 0; background: var(--painel); color: var(--suave); padding: 0.375rem 0.75rem; font-size: 0.7812rem; }
 .segmentos button + button { border-left: 1px solid var(--linha); }
 .segmentos button[aria-pressed="true"] { background: var(--cobalto); color: #fff; }
-.exemplos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.exemplo { text-align: left; border: 1px solid var(--linha); background: var(--painel-2); border-radius: 10px; padding: 10px 12px; color: var(--texto); }
+.exemplos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; }
+.exemplo { text-align: left; border: 1px solid var(--linha); background: var(--painel-2); border-radius: 0.625rem; padding: 0.625rem 0.75rem; color: var(--texto); }
 .exemplo:hover, .exemplo[aria-pressed="true"] { border-color: var(--cobalto); }
-.exemplo small { display: block; color: var(--suave); font-size: 12px; }
+.exemplo small { display: block; color: var(--suave); font-size: 0.75rem; }
 
 /* ---------- tabelas ---------- */
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; font-weight: 600; color: var(--suave); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--linha); }
-td { padding: 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+th { text-align: left; font-weight: 600; color: var(--suave); font-size: 0.75rem; padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--linha); }
+td { padding: 0.625rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 .num-dir { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- caixa de entrada ---------- */
-.msg { display: grid; grid-template-columns: 1fr 230px; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.msg { display: grid; grid-template-columns: 1fr 14.375rem; gap: 0.875rem; padding: 0.75rem 0; border-bottom: 1px solid var(--linha); }
 .msg:last-child { border-bottom: 0; }
-.msg .de { font-size: 12px; color: var(--suave); }
-.msg .res { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; font-size: 12.5px; }
-.barra-conf { width: 100%; height: 6px; background: var(--painel-2); border-radius: 3px; overflow: hidden; border: 1px solid var(--linha); position: relative; }
+.msg .de { font-size: 0.75rem; color: var(--suave); }
+.msg .res { display: flex; flex-direction: column; gap: 0.3125rem; align-items: flex-start; font-size: 0.7812rem; }
+.barra-conf { width: 100%; height: 0.375rem; background: var(--painel-2); border-radius: 3px; overflow: hidden; border: 1px solid var(--linha); position: relative; }
 .barra-conf i { display: block; height: 100%; background: var(--cobalto); }
 .barra-conf::after { content: ""; position: absolute; left: 70%; top: -2px; bottom: -2px; width: 2px; background: var(--texto); opacity: .5; }
-.pensando { display: inline-flex; gap: 6px; align-items: center; color: var(--roxo); font-size: 12.5px; }
-.pensando::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira .8s linear infinite; }
+.pensando { display: inline-flex; gap: 0.375rem; align-items: center; color: var(--roxo); font-size: 0.7812rem; }
+.pensando::before { content: ""; width: 0.625rem; height: 0.625rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira .8s linear infinite; }
 @keyframes gira { to { transform: rotate(360deg); } }
 
 /* ---------- cartão da IA local (barra lateral) ---------- */
-.ia { margin-top: auto; border: 1px solid var(--linha); border-radius: 12px; background: var(--painel-2); padding: 12px; font-size: 12.5px; }
-.ia .cab-ia { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.ia .luz { width: 9px; height: 9px; border-radius: 50%; background: var(--suave); flex-shrink: 0; }
+.ia { margin-top: auto; border: 1px solid var(--linha); border-radius: 0.75rem; background: var(--painel-2); padding: 0.75rem; font-size: 0.7812rem; }
+.ia .cab-ia { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.ia .luz { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--suave); flex-shrink: 0; }
 .ia.online .luz { background: var(--verde); box-shadow: 0 0 0 3px var(--verde-fundo); }
 .ia.ocupada .luz { background: var(--roxo); animation: pulso 1.2s infinite; }
 .ia.offline .luz { background: var(--vermelho); }
-.ia .modelos { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
-.ia .modelo { display: flex; justify-content: space-between; gap: 6px; }
+.ia .modelos { margin: 0.5rem 0; display: flex; flex-direction: column; gap: 4px; }
+.ia .modelo { display: flex; justify-content: space-between; gap: 0.375rem; }
 .ia .modelo span:last-child { color: var(--suave); }
 .ia .modelo .mem { color: var(--verde); }
-.ia h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
-.ia ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
-.ia li { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; }
+.ia h4 { margin: 0.625rem 0 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.ia ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 11.875rem; overflow-y: auto; }
+.ia li { display: grid; grid-template-columns: auto 1fr; gap: 0 0.375rem; }
 .ia li .h { color: var(--suave); font-variant-numeric: tabular-nums; }
-.ia li .d { color: var(--suave); grid-column: 2; font-size: 11.5px; }
+.ia li .d { color: var(--suave); grid-column: 2; font-size: 0.75rem; }
 .ia li.falhou .t, .ia li.recusada .t { color: var(--vermelho); }
-.ia .erro-ia { color: var(--vermelho); margin-top: 6px; }
+.ia .erro-ia { color: var(--vermelho); margin-top: 0.375rem; }
 
 /* ---------- ficha ---------- */
-.ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-.dados div { background: var(--painel-2); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; }
-.dados small { display: block; color: var(--suave); font-size: 11.5px; }
-.rascunho { background: var(--painel-2); border: 1px solid var(--linha); border-left: 3px solid var(--roxo); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; }
+.ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 0.625rem; }
+.dados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; margin: 0.875rem 0; }
+.dados div { background: var(--painel-2); border: 1px solid var(--linha); border-radius: 0.5rem; padding: 0.5rem 0.625rem; }
+.dados small { display: block; color: var(--suave); font-size: 0.75rem; }
+.rascunho { background: var(--painel-2); border: 1px solid var(--linha); border-left: 3px solid var(--roxo); border-radius: 0.5rem; padding: 0.75rem 0.875rem; white-space: pre-wrap; }
 .rascunho.plano_b { border-left-color: var(--ambar); }
 .cronometro { font-variant-numeric: tabular-nums; }
 
 /* ---------- sobre ---------- */
-.frentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.frente { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-.frente .estado { font-size: 12px; color: var(--suave); }
-.principio { display: flex; gap: 18px; align-items: center; padding: 18px 20px; margin-bottom: 18px; background: var(--cobalto); color: #fff; border-radius: var(--raio); }
-.principio h2 { font-size: 20px; }
+.frentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.875rem; }
+.frente { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.frente .estado { font-size: 0.75rem; color: var(--suave); }
+.principio { display: flex; gap: 1.125rem; align-items: center; padding: 1.125rem 1.25rem; margin-bottom: 1.125rem; background: var(--cobalto); color: #fff; border-radius: var(--raio); }
+.principio h2 { font-size: 1.25rem; }
 .principio p { opacity: .9; }
 
 @media (max-width: 1100px) {
-  .grade-2, .grade-meio { grid-template-columns: 1fr; }
+  .grade-2, .grade-meio { grid-template-columns: minmax(0, 1fr); }
   .frentes, .exemplos { grid-template-columns: 1fr 1fr; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .marca > div:nth-child(2) { display: none; }  /* só o ícone: o botão do menu mostra o nome inteiro da seção */
+  .marca .btn-menu { max-width: 85%; }
 }
 .ia .abrir { display: none; }
-.btn-menu { display: none; align-items: center; gap: 6px; border: 1px solid var(--linha); background: var(--painel); color: var(--texto); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-family: Inter, sans-serif; font-weight: 500; }
+.btn-menu { display: none; align-items: center; gap: 0.375rem; border: 1px solid var(--linha); background: var(--painel); color: var(--texto); border-radius: 0.5rem; padding: 0.3125rem 0.625rem; font-size: 0.8125rem; font-family: Inter, sans-serif; font-weight: 500; }
 @media (max-width: 820px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .principal, .cartao, .corpo, .acao > * { min-width: 0; }
   .acao .ev span { overflow-wrap: anywhere; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* topo fixo e compacto: marca + status da IA numa linha, menu em pílulas roláveis */
-  .lateral { position: sticky; top: 0; z-index: 20; height: auto; padding: 10px 12px 8px; gap: 8px; border-right: 0; border-bottom: 1px solid var(--linha); overflow: visible; }
-  .marca { font-size: 14px; padding: 0; }
-  .marca .logo { width: 26px; height: 26px; font-size: 13px; }
+  .lateral { position: sticky; top: 0; z-index: 20; height: auto; padding: 0.625rem 0.75rem 0.5rem; gap: 0.5rem; border-right: 0; border-bottom: 1px solid var(--linha); overflow: visible; }
+  .marca { font-size: 0.875rem; padding: 0; }
+  .marca .logo { width: 1.625rem; height: 1.625rem; font-size: 0.8125rem; }
   .marca small { display: none; }
   .btn-menu { display: inline-flex; margin-left: auto; white-space: nowrap; max-width: 50%; flex-shrink: 0; }
   .btn-menu #menu-rot { overflow: hidden; text-overflow: ellipsis; }
   .marca > div:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   /* menu recolhido atrás do botão ☰; aberto, mostra a mesma lista vertical do desktop */
-  nav { display: none; max-height: calc(100vh - 140px); overflow-y: auto; border-top: 1px solid var(--linha); padding-top: 4px; }
+  nav { display: none; max-height: calc(100vh - 8.75rem); overflow-y: auto; border-top: 1px solid var(--linha); padding-top: 4px; }
   .lateral.menu-aberto nav { display: block; }
-  nav .grupo { margin-top: 8px; }
-  .ia { margin-top: 0; padding: 7px 10px; cursor: pointer; }
-  .ia .cab-ia { font-size: 12.5px; }
-  .ia .abrir { display: inline; margin-left: auto; color: var(--suave); font-weight: 400; font-size: 12px; }
+  nav .grupo { margin-top: 0.5rem; }
+  .ia { margin-top: 0; padding: 0.4375rem 0.625rem; cursor: pointer; }
+  .ia .cab-ia { font-size: 0.7812rem; }
+  .ia .abrir { display: inline; margin-left: auto; color: var(--suave); font-weight: 400; font-size: 0.75rem; }
   .ia:not(.aberta) .modelos, .ia:not(.aberta) h4, .ia:not(.aberta) ul, .ia:not(.aberta) .erro-ia { display: none; }
-  .ia ul { max-height: 160px; }
+  .ia ul { max-height: 10rem; }
 
-  .principal { padding: 16px 14px 40px; }
-  h1 { font-size: 21px; }
-  .topo { flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .principal { padding: 1rem 0.875rem 2.5rem; }
+  h1 { font-size: 1.3125rem; }
+  .topo { flex-direction: column; gap: 0.625rem; margin-bottom: 1rem; }
   .topo .acoes-topo { flex-wrap: wrap; }
-  .kpis { gap: 10px; }
-  .kpi { padding: 12px 14px; }
-  .kpi .val { font-size: 26px; }
+  .kpis { gap: 0.625rem; }
+  .kpi { padding: 0.75rem 0.875rem; }
+  .kpi .val { font-size: 1.625rem; }
   .kpi .dica { display: none; }
-  .cartao > .cab { flex-direction: column; padding: 14px 14px 10px; }
-  .cartao > .corpo { padding: 14px; }
-  .acao { grid-template-columns: 1fr; padding: 12px; }
+  .cartao > .cab { flex-direction: column; padding: 0.875rem 0.875rem 0.625rem; }
+  .cartao > .corpo { padding: 0.875rem; }
+  .acao { grid-template-columns: 1fr; padding: 0.75rem; }
   .acao .lado { grid-column: 1; grid-row: auto; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; }
   .msg-acao { text-align: left; max-width: none; }
   .linha-form { flex-wrap: wrap; }
   .segmentos { width: 100%; }
   .segmentos button { flex: 1; }
   .corpo > table, .cartao table { display: block; overflow-x: auto; white-space: nowrap; }
-  .cartao td { white-space: normal; min-width: 110px; }
+  .cartao td { white-space: normal; min-width: 6.875rem; }
   .frentes, .exemplos, .dados { grid-template-columns: 1fr; }
-  .msg { grid-template-columns: 1fr; gap: 8px; }
-  .principio { flex-direction: column; align-items: flex-start; gap: 8px; }
-  textarea.json { min-height: 180px; }
+  .msg { grid-template-columns: 1fr; gap: 0.5rem; }
+  .principio { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  textarea.json { min-height: 11.25rem; }
 }
 </style>
 </head>
@@ -317,7 +325,7 @@ tr:last-child td { border-bottom: 0; }
             <div class="exemplos" id="exemplos-aviso"></div>
             <label class="rotulo" for="aviso-json">Conteúdo do aviso (JSON)</label>
             <textarea id="aviso-json" class="json" spellcheck="false"></textarea>
-            <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-aviso">Enviar aviso</button><span id="aviso-status" class="pensando oculto">processando…</span></div>
+            <div class="linha-form" style="margin-top:0.625rem"><button class="btn primario" id="btn-aviso">Enviar aviso</button><span id="aviso-status" class="pensando oculto">processando…</span></div>
           </div>
         </div>
         <div class="cartao"><div class="cab"><div><h2>O que aconteceu</h2><p>Etapa por etapa, com quem decidiu cada uma.</p></div></div><div class="corpo" id="aviso-resultado"><p class="vazio">Envie um aviso para ver o caminho dele.</p></div></div>
@@ -327,7 +335,7 @@ tr:last-child td { border-bottom: 0; }
     <!-- ================= FICHA ================= -->
     <section data-secao="ficha" class="oculto">
       <div class="topo"><div><h1>Ficha do aluno</h1><p class="sub">Uma tela no lugar de três sistemas: compra, comunidade e pendências. O rascunho de resposta é escrito pela IA local com o mínimo de dados (LGPD) e conferido por um juiz de regras antes de chegar a uma pessoa.</p></div></div>
-      <div class="cartao" style="margin-bottom:18px"><div class="corpo"><div class="linha-form"><input type="search" id="busca" placeholder="Nome, e-mail ou telefone (ex.: Elisa, gabi.costa@exemplo.com)"><button class="btn primario" id="btn-busca">Buscar</button></div><div id="busca-res" style="margin-top:10px"></div></div></div>
+      <div class="cartao" style="margin-bottom:1.125rem"><div class="corpo"><div class="linha-form"><input type="search" id="busca" placeholder="Nome, e-mail ou telefone (ex.: Elisa, gabi.costa@exemplo.com)"><button class="btn primario" id="btn-busca">Buscar</button></div><div id="busca-res" style="margin-top:0.625rem"></div></div></div>
       <div class="grade-meio" id="ficha-area"></div>
     </section>
 
@@ -340,11 +348,11 @@ tr:last-child td { border-bottom: 0; }
           <div class="cartao"><div class="cab"><div><h2>Teste uma mensagem</h2><p>Compare a IA local com os planos B.</p></div></div>
             <div class="corpo">
               <textarea id="teste-msg" rows="3">Estou no grupo errado e não vejo a aula do meu nível</textarea>
-              <div class="linha-form" style="margin-top:10px;justify-content:space-between">
+              <div class="linha-form" style="margin-top:0.625rem;justify-content:space-between">
                 <div class="segmentos" id="modo-classif"><button data-modo="auto" aria-pressed="true">IA local</button><button data-modo="palavras">Palavras-chave</button><button data-modo="classico">TF-IDF</button></div>
                 <button class="btn primario" id="btn-teste">Classificar</button>
               </div>
-              <div id="teste-res" style="margin-top:14px"></div>
+              <div id="teste-res" style="margin-top:0.875rem"></div>
             </div>
           </div>
           <div class="cartao"><div class="corpo" id="resumo-caixa"><p class="vazio">O resumo da triagem aparece aqui.</p></div></div>
@@ -355,26 +363,26 @@ tr:last-child td { border-bottom: 0; }
     <!-- ================= NÍVEL ================= -->
     <section data-secao="nivel" class="oculto">
       <div class="topo"><div><h1>Nível do aluno</h1><p class="sub">Hoje todos entram como Básico, a fila do teste leva 3 semanas e 60% nunca são avaliados. A IA local lê a autoavaliação em texto livre e sugere o nível na hora. Se divergir dois níveis da regra, vale a regra, e o professor confirma na primeira aula.</p></div><button class="btn primario" id="btn-fila-ia">Sugerir a fila toda com IA</button></div>
-      <div class="cartao" style="margin-bottom:18px"><div class="cab"><div><h2>Fila de avaliação (anexo D)</h2><p>Sugestão da regra (instantânea) ao lado da IA local (qwen2.5:7b em CPU: cerca de 30 a 90 s por aluno).</p></div></div><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Aluno</th><th>Pediu em</th><th>Autoavaliação</th><th>Hoje</th><th>Regra</th><th>IA local</th></tr></thead><tbody id="fila"></tbody></table></div></div>
+      <div class="cartao" style="margin-bottom:1.125rem"><div class="cab"><div><h2>Fila de avaliação (anexo D)</h2><p>Sugestão da regra (instantânea) ao lado da IA local (qwen2.5:7b em CPU: cerca de 30 a 90 s por aluno).</p></div></div><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Aluno</th><th>Pediu em</th><th>Autoavaliação</th><th>Hoje</th><th>Regra</th><th>IA local</th></tr></thead><tbody id="fila"></tbody></table></div></div>
       <div class="cartao"><div class="cab"><div><h2>Teste uma autoavaliação</h2></div></div><div class="corpo">
         <textarea id="nivel-txt" rows="2">Leio bem e faço reuniões em inglês, mas ainda erro na gramática</textarea>
-        <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-nivel">Sugerir nível</button></div>
-        <div id="nivel-res" style="margin-top:14px"></div>
+        <div class="linha-form" style="margin-top:0.625rem"><button class="btn primario" id="btn-nivel">Sugerir nível</button></div>
+        <div id="nivel-res" style="margin-top:0.875rem"></div>
       </div></div>
     </section>
 
     <!-- ================= MÉTRICAS ================= -->
     <section data-secao="metricas" class="oculto">
       <div class="topo"><div><h1>Avaliação dos modelos</h1><p class="sub">As mesmas 30 mensagens rotuladas passam pelas três abordagens. O gate da CI exige acurácia ≥ 85%, 100% do financeiro com uma pessoa e zero erros entregues ao agente.</p></div></div>
-      <p class="aviso-dados" id="met-aviso" style="margin-bottom:14px"></p>
-      <div class="cartao" style="margin-bottom:18px"><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Abordagem</th><th class="num-dir">Acurácia</th><th class="num-dir">Financeiro → pessoa</th><th class="num-dir">Erros no agente</th><th class="num-dir">Automação</th><th class="num-dir">Latência média</th><th>Passa no gate</th></tr></thead><tbody id="met-tabela"></tbody></table></div></div>
+      <p class="aviso-dados" id="met-aviso" style="margin-bottom:0.875rem"></p>
+      <div class="cartao" style="margin-bottom:1.125rem"><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Abordagem</th><th class="num-dir">Acurácia</th><th class="num-dir">Financeiro → pessoa</th><th class="num-dir">Erros no agente</th><th class="num-dir">Automação</th><th class="num-dir">Latência média</th><th>Passa no gate</th></tr></thead><tbody id="met-tabela"></tbody></table></div></div>
       <div class="cartao"><div class="cab"><div><h2>Onde a IA local errou</h2><p>Erros do modelo no conjunto de avaliação (quando a medição foi rodada).</p></div></div><div class="corpo" id="met-erros"></div></div>
     </section>
 
     <!-- ================= SOBRE ================= -->
     <section data-secao="sobre" class="oculto">
       <div class="topo"><div><h1>Como funciona</h1><p class="sub">Seis frentes de IA, com o estado real de cada uma. Toda saída mostra a origem: <span class="selo regra">regra</span> <span class="selo modelo">IA local</span> <span class="selo plano_b">plano B</span></p></div></div>
-      <div class="principio"><div style="font-size:34px">⚖</div><div><h2>O LLM lê, a regra decide.</h2><p>O modelo entra onde há texto livre ou formato imprevisível. Liberar, remover, vencer, reembolsar e encaminhar são decisões de código testado. Se o modelo falhar, sempre há um plano B.</p></div></div>
+      <div class="principio"><div style="font-size:2.125rem">⚖</div><div><h2>O LLM lê, a regra decide.</h2><p>O modelo entra onde há texto livre ou formato imprevisível. Liberar, remover, vencer, reembolsar e encaminhar são decisões de código testado. Se o modelo falhar, sempre há um plano B.</p></div></div>
       <div class="frentes" id="frentes"></div>
     </section>
   </main>
@@ -605,8 +613,8 @@ function pintarFicha(f) {
   <div class="cartao"><div class="cab"><div><h2>Responder o aluno</h2><p>Rascunho da IA local (qwen2.5:7b em CPU: pode levar um minuto). Uma pessoa sempre aprova antes de enviar.</p></div></div>
     <div class="corpo">
       <textarea id="ficha-msg" rows="3">${esc(f.situacao === "pagou e está sem acesso" ? "Comprei e até agora não tenho acesso à comunidade." : "Qual é o meu nível? Ainda apareço como Básico.")}</textarea>
-      <div class="linha-form" style="margin-top:10px"><button class="btn primario" id="btn-rascunho">Gerar rascunho</button><span id="crono" class="pensando oculto"></span></div>
-      <div id="rascunho-res" style="margin-top:14px"></div>
+      <div class="linha-form" style="margin-top:0.625rem"><button class="btn primario" id="btn-rascunho">Gerar rascunho</button><span id="crono" class="pensando oculto"></span></div>
+      <div id="rascunho-res" style="margin-top:0.875rem"></div>
     </div></div>`;
   $("#btn-rascunho").onclick = () => rascunho(f.email);
 }
@@ -630,8 +638,8 @@ async function rascunho(email) {
   }
   et.push(etapa(et.length + 1, "", "Aprovação humana", null, "Nada é enviado sem uma pessoa revisar."));
   $("#rascunho-res").innerHTML = `<ol class="pipeline">${et.join("")}</ol>
-    ${d.resposta ? `<div class="linha-form" style="margin:4px 0 6px"><b>Rascunho</b>${selo(d.origem)}</div><div class="rascunho ${esc(d.origem)}">${esc(d.resposta)}</div>` : ""}
-    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--suave);font-size:12.5px">O que foi enviado ao modelo (LGPD: sem e-mail, telefone ou valor)</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(d.contexto_enviado, null, 2))}</pre></details>`;
+    ${d.resposta ? `<div class="linha-form" style="margin:4px 0 0.375rem"><b>Rascunho</b>${selo(d.origem)}</div><div class="rascunho ${esc(d.origem)}">${esc(d.resposta)}</div>` : ""}
+    <details style="margin-top:0.625rem"><summary style="cursor:pointer;color:var(--suave);font-size:0.7812rem">O que foi enviado ao modelo (LGPD: sem e-mail, telefone ou valor)</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(d.contexto_enviado, null, 2))}</pre></details>`;
 }
 
 // ---------------------------------------------------------------- suporte
@@ -642,7 +650,7 @@ async function carregarCaixa() {
   $("#caixa").dataset.ok = "1";
 }
 function resultadoClassif(c) {
-  return `<div class="linha-form" style="flex-wrap:wrap;gap:6px"><b>${CATEG[c.categoria]}</b><span class="selo ${c.destino}">${c.destino === "agente" ? "→ agente" : "→ pessoa"}</span>${selo(c.origem)}</div>
+  return `<div class="linha-form" style="flex-wrap:wrap;gap:0.375rem"><b>${CATEG[c.categoria]}</b><span class="selo ${c.destino}">${c.destino === "agente" ? "→ agente" : "→ pessoa"}</span>${selo(c.origem)}</div>
     <div class="barra-conf" title="linha = limiar de 70%"><i style="width:${Math.round(c.confianca * 100)}%"></i></div>
     <span style="color:var(--suave)">confiança ${pct(c.confianca)} · ${c.latencia_ms >= 1000 ? (c.latencia_ms / 1000).toFixed(1) + " s" : c.latencia_ms + " ms"}${c.termo_risco ? ` · risco: “${esc(c.termo_risco)}”` : ""}</span>`;
 }
@@ -665,7 +673,7 @@ function pintarResumo(res, total) {
   $("#resumo-caixa").innerHTML = `<h2>Resumo da triagem</h2><div class="dados" style="grid-template-columns:repeat(2,1fr)">
     <div><small>Lidas</small>${res.length} de ${total}</div><div><small>Para o agente</small>${ag}</div>
     <div><small>Para uma pessoa</small>${res.length - ag} (${risco} por termo de risco)</div><div><small>Tempo médio da IA</small>${lat ? (lat / 1000).toFixed(1) + " s (CPU)" : "–"}</div></div>
-    <p style="color:var(--suave);font-size:12.5px">Com confiança abaixo de 70% a regra manda para uma pessoa, mesmo que a categoria esteja certa.</p>`;
+    <p style="color:var(--suave);font-size:0.7812rem">Com confiança abaixo de 70% a regra manda para uma pessoa, mesmo que a categoria esteja certa.</p>`;
 }
 let modoTeste = "auto";
 $("#modo-classif").addEventListener("click", ev => { const b = ev.target.closest("[data-modo]"); if (!b) return; modoTeste = b.dataset.modo; $$("#modo-classif button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -692,7 +700,7 @@ async function carregarFila() {
   $("#fila").innerHTML = fila.map((f, i) => `<tr data-i="${i}"><td><b>${esc(f.email.split("@")[0])}</b></td><td>${br(f.pedido_em)}</td>
     <td>${f.autoavaliacao ? "“" + esc(f.autoavaliacao) + "”" : `<span style="color:var(--suave)">${esc(f.status)}</span>`}</td>
     <td>${esc(f.nivel_atual || "–")}${f.status.startsWith("avaliada") ? `<br><span class="selo ok">${esc(f.status)}</span>` : f.status === "aguardando" ? `<br><span class="selo neutro">aguardando</span>` : ""}</td>
-    <td>${f.sugestao_regra ? `<b>${esc(f.sugestao_regra.nivel)}</b><br><span style="color:var(--suave);font-size:12px">${esc(f.sugestao_regra.justificativa)}</span>` : "–"}</td>
+    <td>${f.sugestao_regra ? `<b>${esc(f.sugestao_regra.nivel)}</b><br><span style="color:var(--suave);font-size:0.75rem">${esc(f.sugestao_regra.justificativa)}</span>` : "–"}</td>
     <td class="ia-cel">${f.autoavaliacao ? `<button class="btn peq" data-ia="${i}">Pedir à IA</button>` : "–"}</td></tr>`).join("");
 }
 async function nivelIA(i) {
@@ -701,8 +709,8 @@ async function nivelIA(i) {
   const r = await api("/api/niveis/sugerir", { texto: fila[i].autoavaliacao, modo: "llm" });
   cel.innerHTML = r.ok ? celulaNivel(r.dados) : `<span class="selo erro">${esc(detalhe(r.dados))}</span>`;
 }
-const celulaNivel = d => `<div class="linha-form" style="gap:6px"><b>${esc(d.nivel)}</b>${selo(d.origem)}</div>
-  <span style="color:var(--suave);font-size:12px">${d.origem === "modelo" ? `certeza ${pct(d.confianca)} · ` : ""}${esc(d.aviso || d.justificativa)}${d.meta?.latencia_ms ? ` · ${(d.meta.latencia_ms / 1000).toFixed(1)} s` : ""}</span>`;
+const celulaNivel = d => `<div class="linha-form" style="gap:0.375rem"><b>${esc(d.nivel)}</b>${selo(d.origem)}</div>
+  <span style="color:var(--suave);font-size:0.75rem">${d.origem === "modelo" ? `certeza ${pct(d.confianca)} · ` : ""}${esc(d.aviso || d.justificativa)}${d.meta?.latencia_ms ? ` · ${(d.meta.latencia_ms / 1000).toFixed(1)} s` : ""}</span>`;
 $("#fila").addEventListener("click", ev => { const b = ev.target.closest("[data-ia]"); if (b) nivelIA(+b.dataset.ia); });
 $("#btn-fila-ia").addEventListener("click", async () => { for (let i = 0; i < fila.length; i++) if (fila[i].autoavaliacao) await nivelIA(i); });
 $("#btn-nivel").addEventListener("click", async () => {
@@ -710,22 +718,24 @@ $("#btn-nivel").addEventListener("click", async () => {
   const [ia, regra] = await Promise.all([api("/api/niveis/sugerir", { texto, modo: "llm" }), api("/api/niveis/sugerir", { texto, modo: "regra" })]);
   if (!regra.ok) { $("#nivel-res").innerHTML = `<span class="selo erro">${esc(detalhe(regra.dados))}</span>`; return; }
   $("#nivel-res").innerHTML = `<div class="dados" style="grid-template-columns:1fr 1fr;margin:0"><div><small>Sugestão final</small>${celulaNivel(ia.dados)}</div><div><small>Regra (plano B)</small>${celulaNivel(regra.dados)}</div></div>
-    <p style="color:var(--suave);font-size:12.5px;margin-top:8px">${esc(regra.dados.revisao)}</p>`;
+    <p style="color:var(--suave);font-size:0.7812rem;margin-top:0.5rem">${esc(regra.dados.revisao)}</p>`;
 });
 
 // ---------------------------------------------------------------- métricas
 const quedas = m => Array.isArray(m.quedas_plano_b) ? m.quedas_plano_b : [];  // lista de {id, motivo}
 const NOME_AB = k => k === "palavras" ? "Palavras-chave (plano B, gate da CI)" : k === "classico" ? "TF-IDF + regressão logística (leave-one-out)" : `IA local · ${k.slice(4)}`;
 async function carregarMetricas() {
+  if (!$("#met-tabela").children.length)
+    $("#met-tabela").innerHTML = `<tr><td colspan="7"><span class="pensando">Calculando as métricas (leva alguns segundos na primeira vez)…</span></td></tr>`;
   const r = await api("/api/metricas"); const d = r.dados;
   $("#met-aviso").textContent = d.aviso;
   const ab = Object.entries(d.abordagens || {});
-  $("#met-tabela").innerHTML = ab.map(([k, m]) => `<tr><td><b>${esc(NOME_AB(k))}</b>${k.startsWith("llm:") && quedas(m).length ? `<br><span style="color:var(--suave);font-size:12px" title="${esc(quedas(m).map(q => q.motivo).join("; "))}">${quedas(m).length} queda(s) para o plano B (saída recusada pelo esquema)</span>` : ""}</td>
+  $("#met-tabela").innerHTML = ab.map(([k, m]) => `<tr><td><b>${esc(NOME_AB(k))}</b>${k.startsWith("llm:") && quedas(m).length ? `<br><span style="color:var(--suave);font-size:0.75rem" title="${esc(quedas(m).map(q => q.motivo).join("; "))}">${quedas(m).length} queda(s) para o plano B (saída recusada pelo esquema)</span>` : ""}</td>
     <td class="num-dir">${pct(m.acuracia)}</td><td class="num-dir">${pct(m.recall_financeiro_pessoa)}</td><td class="num-dir">${m.erros_no_agente ?? "–"}</td><td class="num-dir">${pct(m.taxa_automacao)}</td>
     <td class="num-dir">${m.latencia_media_ms == null ? "–" : m.latencia_media_ms >= 1000 ? (m.latencia_media_ms / 1000).toFixed(1) + " s" : m.latencia_media_ms + " ms"}</td>
-    <td>${m.falhas_meta == null ? "–" : m.falhas_meta.length ? `<span class="selo erro">não</span> <span style="color:var(--suave);font-size:12px">${esc(m.falhas_meta.join("; "))}</span>` : `<span class="selo ok">sim</span>`}</td></tr>`).join("");
-  const llm = ab.filter(([k]) => k.startsWith("llm:"));
-  $("#met-erros").innerHTML = llm.length ? llm.map(([k, m]) => `<h3 style="margin-bottom:6px">${esc(NOME_AB(k))}${m.tokens_medios ? ` <span style="color:var(--suave);font-weight:400">· ${m.tokens_medios.entrada}→${m.tokens_medios.saida} tokens por mensagem</span>` : ""}</h3>
+    <td>${m.falhas_meta == null ? "–" : m.falhas_meta.length ? `<span class="selo erro">não</span> <span style="color:var(--suave);font-size:0.75rem">${esc(m.falhas_meta.join("; "))}</span>` : `<span class="selo ok">sim</span>`}</td></tr>`).join("");
+  const llm = ab.filter(([k]) => k.startsWith("llm:")).sort((a, b) => b[1].acuracia - a[1].acuracia);
+  $("#met-erros").innerHTML = llm.length ? llm.map(([k, m]) => `<h3 style="margin-bottom:0.375rem">${esc(NOME_AB(k))}${m.tokens_medios ? ` <span style="color:var(--suave);font-weight:400">· ${m.tokens_medios.entrada}→${m.tokens_medios.saida} tokens por mensagem</span>` : ""}</h3>
     <table><thead><tr><th>Mensagem</th><th>Esperado</th><th>IA disse</th><th>Destino</th></tr></thead><tbody>${(m.erros || []).map(e => `<tr><td>${esc(e.texto)}</td><td>${CATEG[e.esperado]}</td><td>${CATEG[e.previsto]} (${pct(e.confianca)})</td><td><span class="selo ${e.destino}">${e.destino}</span></td></tr>`).join("") || `<tr><td colspan="4" class="vazio">Nenhum erro.</td></tr>`}</tbody></table>`).join("<br>")
     : `<p class="vazio">Rode <code>python scripts/avaliar.py --llm</code> com o Ollama ligado para medir a IA local.</p>`;
 }
