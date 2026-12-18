@@ -1,0 +1,1 @@
+{ "event": "PURCHASE_APPROVED", "data": { "transaction": "V005", "approved_at": "2026-11-23T14:02:11-03:00", "product": { "offer_name": "Oferta Janeiro" }, "buyer": { "name": "Elisa Rocha", "email": "Elisa.Rocha@exemplo.com ", "phone": "+5541999990005" } } }

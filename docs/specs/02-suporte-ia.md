@@ -9,7 +9,7 @@ Reduzir o tempo até a primeira resposta (mais de 24 h nos picos; 1.300 conversa
 - **RF-S3** Destino por regra: agente só com confiança ≥ 0,70 e categoria ≠ financeiro; senão, pessoa.
 - **RF-S4** Se o modelo falhar (fora do ar, tempo esgotado, saída fora do esquema), o plano B por palavras-chave classifica, e a origem aparece como `plano_b`.
 - **RF-S5** A avaliação e a API usam a mesma função (`classificar_mensagem`).
-- **RF-S6** Nível (Básico, Intermediário, Avançado) sugerido a partir da autoavaliação em texto livre (anexo D). A regra pontua sinais (entende sem legenda +2, usa inglês/e-mail +1, trava para falar −2, ...). O modelo lê o texto e responde no mesmo formato; se divergir 2 níveis da regra, vale a regra. Professor confirma na primeira aula.
+- **RF-S6** Nível (Básico, Intermediário, Avançado) sugerido a partir da autoavaliação em texto livre (anexo D). A regra pontua sinais (entende sem legenda +2, usa inglês/e-mail +1, trava para falar −2, ...). O modelo lê o texto e responde no mesmo formato; se divergir 2 níveis da regra, ou divergir com certeza abaixo de 60%, vale a regra. Professor confirma na primeira aula.
 - **RF-S7** Toda saída informa a origem: `regra`, `modelo`, `plano_b` ou `classico`.
 - **RF-S8** A interface mostra o estado da IA local (online, modelos instalados e carregados, CPU/GPU) e as últimas chamadas (tarefa, latência, tokens, resultado).
 
@@ -21,7 +21,7 @@ Reduzir o tempo até a primeira resposta (mais de 24 h nos picos; 1.300 conversa
 | CA-S3 | Sem modelo, a classificação usa o plano B; modo `llm` sem modelo → 503. |
 | CA-S4 | Saída do modelo fora do esquema é recusada; justificativa longa é cortada, não descarta a classificação. |
 | CA-S5 | Gate: acurácia ≥ 85%, financeiro para pessoa = 100%, erros no agente = 0 (linha de base, no conjunto inventado). |
-| CA-N1 | Anexo D pela regra: Bruno → Intermediário, Igor → Intermediário, Ana → Básico, Karen → Intermediário (igual à avaliação do professor). Texto vazio → 422. Modelo a 2 níveis da regra → vale a regra; a 1 nível → aceito, com o nível da regra ao lado. |
+| CA-N1 | Anexo D pela regra: Bruno → Intermediário, Igor → Intermediário, Ana → Básico, Karen → Intermediário (igual à avaliação do professor). Texto vazio → 422. Modelo a 2 níveis da regra → vale a regra; a 1 nível com certeza < 60% → vale a regra (caso da Karen: modelo disse Básico com 35%); a 1 nível com certeza ≥ 60% → aceito, com o nível da regra ao lado. |
 | CA-L1 | `/api/llm/status` e `/api/llm/atividade` respondem também com a IA desligada. |
 
 ## Fora de escopo

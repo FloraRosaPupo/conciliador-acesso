@@ -267,10 +267,9 @@ def _sugerir_nivel(texto: str, modo: str) -> dict:
         sug, meta = llm.sugerir_nivel(texto)
     except llm.LLMIndisponivel as exc:
         return {**regra, "origem": "plano_b", "aviso": f"Modelo falhou ({exc}); usando a regra."}
-    distancia = abs(rules.NIVEIS.index(sug["nivel"]) - rules.NIVEIS.index(regra["nivel"]))
-    if distancia > 1:
-        return {**regra, "origem": "plano_b", "proposta_do_modelo": sug, "meta": meta,
-                "aviso": f"Modelo sugeriu {sug['nivel']}, longe demais da regra ({regra['nivel']}): mantida a regra."}
+    motivo = rules.motivo_para_manter_regra(sug["nivel"], sug["confianca"], regra["nivel"])
+    if motivo:
+        return {**regra, "origem": "plano_b", "proposta_do_modelo": sug, "meta": meta, "aviso": motivo}
     return {**sug, "origem": "modelo", "revisao": regra["revisao"], "nivel_pela_regra": regra["nivel"], "meta": meta}
 
 
@@ -342,7 +341,7 @@ def frentes() -> dict:
          "detalhe": "A plataforma C não tem formato conhecido: o modelo traduz e a regra confere cada valor no aviso original."},
         {"chave": "nivel", "nome": "Nível pela autoavaliação", "estado": "Modelo lê o texto; regra confere",
          "origem": "modelo" if ativo else "plano_b",
-         "detalhe": "60% nunca foram avaliados. O modelo sugere Básico/Intermediário/Avançado; se divergir 2 níveis da regra, vale a regra; professor confirma."},
+         "detalhe": "60% nunca foram avaliados. O modelo sugere Básico/Intermediário/Avançado; se divergir 2 níveis da regra, ou divergir com certeza abaixo de 60%, vale a regra; professor confirma."},
         {"chave": "redigir", "nome": "Rascunho de resposta + juiz", "estado": "Modelo redige; juiz por regra",
          "origem": "modelo" if ativo else "plano_b",
          "detalhe": "Só os campos necessários vão ao modelo. O juiz reprova data inventada, compra de outro aluno e \"já liberei\" sem registro."},

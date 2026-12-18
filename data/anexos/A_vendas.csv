@@ -1,0 +1,13 @@
+id_venda,data,email_compra,plataforma,oferta,status
+V001,2026-11-20,ana.souza@exemplo.com,A,Programa Anual,aprovada
+V002,2026-11-20,bruno.lima@exemplo.com,B,Programa Anual 12x,aprovada
+V003,2026-11-21,carla.mendes@exemplo.com,A,Programa Anual,reembolsada
+V004,2026-11-22,diego.alves@exemplo.com,C,Programa Anual,aprovada
+V005,2026-11-23,elisa.rocha@exemplo.com,A,Oferta Janeiro,aprovada
+V006,2026-11-23,fabio.nunes@exemplo.com,B,Oferta Janeiro,aprovada
+V007,2026-11-24,gabi.costa@exemplo.com,A,Programa Anual 12x,aprovada
+V008,2026-11-24,helena.prado@exemplo.com,C,Oferta Janeiro,aprovada
+V009,2026-11-25,igor.santos@exemplo.com,A,Programa Anual,aprovada
+V010,2026-11-25,julia.ramos@exemplo.com,B,Programa Anual,reembolsada
+V011,2026-11-26,karen.dias@exemplo.com,A,Programa Anual 12x,aprovada
+V012,2025-11-10,leo.martins@exemplo.com,A,Programa Anual,aprovada

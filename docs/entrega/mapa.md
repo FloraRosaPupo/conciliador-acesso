@@ -20,12 +20,17 @@ Impacto e complexidade são **estimativas da candidata**, não medidas.
 ## Como a IA entra (no protótipo, local e medida)
 | Tarefa | Modelo | Guarda | Medido nesta máquina (CPU) |
 |---|---|---|---|
-| Triagem do suporte | qwen2.5:1.5b (padrão) e 7b (medido) | filtro de risco antes; limiar 70% por regra | 1.5b: 66,7%, ~8 s, 0% automação (confiança não calibrada). **7b: 90%, ~20 s, 77% automação, 0 erro no agente, passa no gate** |
+| Triagem do suporte | qwen2.5:7b (padrão; o 1.5b também foi medido) | filtro de risco antes; limiar 70% por regra | 1.5b: 66,7%, ~8 s, 0% automação (confiança não calibrada). **7b: 90%, ~20 s, 77% automação, 0 erro no agente, passa no gate** |
 | Aviso em formato novo | qwen2.5:1.5b | esquema + cada valor conferido no aviso original | traduziu o exemplo C em ~16 s, aceito pela regra |
 | Rascunho de resposta | qwen2.5:7b | só campos necessários; juiz por regra; pessoa aprova | ~1,5 min por rascunho |
-| Nível | qwen2.5:7b | se divergir 2 níveis da regra, vale a regra | 30–90 s por aluno; sem avaliação sistemática |
+| Nível | qwen2.5:7b | se divergir 2 níveis da regra, ou diverge com certeza < 60%, vale a regra | 30–90 s por aluno; sem avaliação sistemática |
 
 Em produção, a proposta é a API da Anthropic com o mesmo esquema (structured outputs). **Custo estimado, não medido**: ~250 tokens de entrada e ~75 de saída por classificação (medido no Qwen; ×2 de margem pelo tokenizador). Com 1.300 conversas/mês, Haiku 5.5 (US$ 0,10 / 0,50 por milhão) ≈ US$ 0,16/mês; Sonnet 5.5 (US$ 2 / 10) ≈ US$ 3,3/mês. O custo real é o tempo da equipe, não o token.
+
+**Dá para rodar sem GPU? (estimativa: números do desafio × tempos medidos aqui, em CPU)**
+- **Triagem:** 1.300 conversas/mês ≈ 43 por dia. A ~20 s cada no 7b ≈ **15 min de computador por dia**, em lote. Hoje a primeira resposta leva 9 h.
+- **Nível:** 60% de 4.200 alunos ≈ 2.500 nunca avaliados. A 30–90 s cada ≈ **21 a 63 h de computador, uma única vez**. Pela fila atual, com 2 professores a 20 min por conversa, seriam ≈ 840 h de professor.
+- Nos dois casos a IA só sugere: a pessoa (agente, professor) continua decidindo; o ganho é chegar com o caso já lido.
 
 ## Referências (conferidas na fonte oficial em 18/12/2026)
 - **LangGraph, Interrupts**: pausar um fluxo salvando o estado e retomar com a decisão humana. Adaptado como "toda ação e todo rascunho esperam uma pessoa"; o protótipo faz isso com estado no banco. https://docs.langchain.com/oss/python/langgraph/interrupts

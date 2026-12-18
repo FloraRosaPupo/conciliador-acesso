@@ -33,7 +33,7 @@ def linha(nome: str, r: dict) -> str:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--llm", action="store_true", help="mede também o modelo local (Ollama)")
-    p.add_argument("--modelo", help="modelo do Ollama (padrão: LLM_MODELO_RAPIDO)")
+    p.add_argument("--modelo", help="modelo do Ollama (padrão: LLM_MODELO_TRIAGEM)")
     args = p.parse_args()
 
     if not args.llm:
@@ -44,9 +44,9 @@ def main() -> int:
 
     if args.llm:
         if args.modelo:
-            os.environ["LLM_MODELO_RAPIDO"] = args.modelo
+            os.environ["LLM_MODELO_TRIAGEM"] = args.modelo
         if not llm.disponivel():
-            print(f"Modelo {llm.modelo_rapido()} indisponível no Ollama.", file=sys.stderr)
+            print(f"Ollama indisponível (modelo {llm.modelo_triagem()}).", file=sys.stderr)
             return 2
         try:  # aquecimento: carrega o modelo na memória para a latência não incluir o carregamento
             llm.classificar("teste")
@@ -59,8 +59,9 @@ def main() -> int:
         resultados[f"LLM local ({r.get('modelo')})"] = r
         avaliacao.RESULTADO_LLM.parent.mkdir(parents=True, exist_ok=True)
         destino = avaliacao.RESULTADO_LLM
-        if args.modelo and args.modelo != "qwen2.5:1.5b":
-            destino = destino.with_name(f"avaliacao_llm_{args.modelo.replace(':', '_')}.json")
+        medido = llm.modelo_triagem()
+        if medido != "qwen2.5:1.5b":  # um arquivo por modelo; o 1.5b mantém o nome original
+            destino = destino.with_name(f"avaliacao_llm_{medido.replace(':', '_')}.json")
         destino.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Resultado do LLM salvo em {destino}")
 

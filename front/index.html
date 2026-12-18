@@ -364,7 +364,7 @@ tr:last-child td { border-bottom: 0; }
 
     <!-- ================= NÍVEL ================= -->
     <section data-secao="nivel" class="oculto">
-      <div class="topo"><div><h1>Nível do aluno</h1><p class="sub">Hoje todos entram como Básico, a fila do teste leva 3 semanas e 60% nunca são avaliados. A IA local lê a autoavaliação em texto livre e sugere o nível na hora. Se divergir dois níveis da regra, vale a regra, e o professor confirma na primeira aula.</p></div><button class="btn primario" id="btn-fila-ia">Sugerir a fila toda com IA</button></div>
+      <div class="topo"><div><h1>Nível do aluno</h1><p class="sub">Hoje todos entram como Básico, a fila do teste leva 3 semanas e 60% nunca são avaliados. A IA local lê a autoavaliação em texto livre e sugere o nível na hora. Se divergir dois níveis da regra, ou divergir com pouca certeza (abaixo de 60%), vale a regra, e o professor confirma na primeira aula.</p></div><button class="btn primario" id="btn-fila-ia">Sugerir a fila toda com IA</button></div>
       <div class="cartao" style="margin-bottom:1.125rem"><div class="cab"><div><h2>Fila de avaliação (anexo D)</h2><p>Sugestão da regra (instantânea) ao lado da IA local (qwen2.5:7b em CPU: cerca de 30 a 90 s por aluno).</p></div></div><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Aluno</th><th>Pediu em</th><th>Autoavaliação</th><th>Hoje</th><th>Regra</th><th>IA local</th></tr></thead><tbody id="fila"></tbody></table></div></div>
       <div class="cartao"><div class="cab"><div><h2>Teste uma autoavaliação</h2></div></div><div class="corpo">
         <textarea id="nivel-txt" rows="2">Leio bem e faço reuniões em inglês, mas ainda erro na gramática</textarea>
@@ -378,6 +378,11 @@ tr:last-child td { border-bottom: 0; }
       <div class="topo"><div><h1>Avaliação dos modelos</h1><p class="sub">As mesmas 30 mensagens rotuladas passam pelas três abordagens. O gate da CI exige acurácia ≥ 85%, 100% do financeiro com uma pessoa e zero erros entregues ao agente.</p></div></div>
       <p class="aviso-dados" id="met-aviso" style="margin-bottom:0.875rem"></p>
       <div class="cartao" style="margin-bottom:1.125rem"><div class="corpo" style="overflow-x:auto"><table><thead><tr><th>Abordagem</th><th class="num-dir">Acurácia</th><th class="num-dir">Financeiro → pessoa</th><th class="num-dir">Erros no agente</th><th class="num-dir">Automação</th><th class="num-dir">Latência média</th><th>Passa no gate</th></tr></thead><tbody id="met-tabela"></tbody></table></div></div>
+      <div class="cartao" id="viabilidade" style="margin-bottom:1.125rem"><div class="cab"><div><h2>Dá para rodar sem GPU?</h2><p>Estimativa: números do desafio × tempos medidos nesta máquina, só CPU.</p></div><span class="selo neutro">estimativa</span></div>
+        <div class="corpo"><div class="dados" style="grid-template-columns:1fr 1fr;margin:0">
+          <div><small>Triagem do suporte</small><b>≈ 15 min de computador por dia</b><br><span style="color:var(--suave)">1.300 conversas/mês ≈ 43 por dia, a ~20 s cada no 7b, em lote. Hoje a primeira resposta leva 9 h.</span></div>
+          <div><small>Nível do aluno</small><b>≈ 21 a 63 h de computador, uma vez</b><br><span style="color:var(--suave)">60% de 4.200 alunos ≈ 2.500 nunca avaliados, a 30–90 s cada. Pela fila atual (20 min por conversa), seriam ≈ 840 h de professor.</span></div>
+        </div><p style="color:var(--suave);font-size:0.8125rem;margin:0.625rem 0 0">A IA só sugere: agente e professor continuam decidindo. O ganho é chegar com o caso já lido.</p></div></div>
       <div class="cartao"><div class="cab"><div><h2>Onde a IA local errou</h2><p>Erros do modelo no conjunto de avaliação (quando a medição foi rodada).</p></div></div><div class="corpo" id="met-erros"></div></div>
     </section>
 
@@ -463,7 +468,12 @@ async function atualizarStatus() {
     const onde = c2 ? `<span class="mem">na memória · ${c2.processador}</span>` : inst ? "instalado" : "não instalado";
     return `<div class="modelo"><b>${esc(n)}</b><span class="estado">${onde}</span><span class="papel">${papel}</span></div>`;
   };
-  $("#ia-modelos").innerHTML = linha(iaStatus.modelo_rapido, "triagem, avisos") + linha(iaStatus.modelo_redacao, "rascunhos, nível");
+  const papeis = {};  // um modelo pode ter vários papéis
+  const juntar = (m, p) => { papeis[m] = papeis[m] ? `${papeis[m]}, ${p}` : p; };
+  juntar(iaStatus.modelo_rapido, "avisos");
+  juntar(iaStatus.modelo_triagem || iaStatus.modelo_rapido, "triagem");
+  juntar(iaStatus.modelo_redacao, "rascunhos, nível");
+  $("#ia-modelos").innerHTML = Object.entries(papeis).map(([m, p]) => linha(m, p)).join("");
   $("#ia-erro").classList.toggle("oculto", !iaStatus.erro);
   $("#ia-erro").textContent = iaStatus.erro ? `${iaStatus.erro} Os planos B por regra assumem.` : "";
   pintarOcupada();

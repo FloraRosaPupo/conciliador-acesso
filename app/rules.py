@@ -874,3 +874,21 @@ def sugerir_nivel_regra(texto: str) -> dict:
         "origem": "regra",
         "revisao": "Professor confirma na primeira aula ao vivo.",
     }
+
+
+CERTEZA_MINIMA_NIVEL = 0.6  # abaixo disso, a sugestão do modelo não substitui a da regra
+
+
+def motivo_para_manter_regra(nivel_modelo: str, certeza: float, nivel_regra: str) -> str | None:
+    """Decide se a sugestão de nível do modelo vale. Devolve o motivo para manter a regra, ou None.
+
+    Caso real (anexo D): a Karen, avaliada Intermediário pelo professor, recebeu "Básico" do modelo com
+    certeza 35%; a regra dizia Intermediário. Com certeza baixa, o modelo não deve prevalecer.
+    """
+    distancia = abs(NIVEIS.index(nivel_modelo) - NIVEIS.index(nivel_regra))
+    if distancia > 1:
+        return f"Modelo sugeriu {nivel_modelo}, longe demais da regra ({nivel_regra}): mantida a regra."
+    if distancia and certeza < CERTEZA_MINIMA_NIVEL:
+        return (f"Modelo sugeriu {nivel_modelo} com certeza {certeza:.0%} (abaixo de {CERTEZA_MINIMA_NIVEL:.0%}), "
+                f"diferente da regra ({nivel_regra}): mantida a regra.")
+    return None

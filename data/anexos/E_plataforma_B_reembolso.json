@@ -1,0 +1,1 @@
+{ "tipo": "reembolso", "id_venda": "V010", "data_evento": "28/11/2026 10:15", "oferta": "Programa Anual", "cliente": { "nome": "Julia Ramos", "email": "julia.ramos@exemplo.com", "telefone": "41999990010" } }

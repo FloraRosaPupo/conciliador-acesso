@@ -7,7 +7,8 @@
 Configuração por variável de ambiente:
   LLM_PROVIDER         ollama (padrão) | nenhum
   OLLAMA_URL           http://127.0.0.1:11434
-  LLM_MODELO_RAPIDO    qwen2.5:1.5b   (classificar, traduzir aviso)
+  LLM_MODELO_RAPIDO    qwen2.5:1.5b   (traduzir aviso)
+  LLM_MODELO_TRIAGEM   qwen2.5:7b     (classificar suporte: o único que passou no gate)
   LLM_MODELO_REDACAO   qwen2.5:7b     (redigir resposta, sugerir nível)
 """
 
@@ -63,7 +64,20 @@ def modelo_redacao() -> str:
     return _cfg("LLM_MODELO_REDACAO", "qwen2.5:7b")
 
 
-_cache_disponivel: dict[str, Any] = {"quando": 0.0, "valor": False}
+def modelo_triagem() -> str:
+    # 7b: o único medido que passa no gate (90%, 77% de automação, 0 erro no agente); ~20 s em CPU.
+    # O 1.5b acertou 67% e não automatizou nada (docs/entrega/avaliacao_llm*.json).
+    return _cfg("LLM_MODELO_TRIAGEM", "qwen2.5:7b")
+
+
+_cache_disponivel: dict[str, Any] = {"quando": 0.0, "valor": False, "ultimo_ok": float("-inf")}
+# Com a CPU ocupada gerando (7b), o Ollama demora a responder até a checagem simples. Uma checagem
+# que só estourou o tempo não derruba o status se ele respondeu há pouco: é "ocupado", não "desligado".
+TOLERANCIA_OCUPADO_S = 120
+
+
+def _ocupado_recente() -> bool:
+    return time.monotonic() - _cache_disponivel["ultimo_ok"] < TOLERANCIA_OCUPADO_S
 
 
 def disponivel() -> bool:
@@ -76,6 +90,10 @@ def disponivel() -> bool:
         r = _http().get(f"{_url()}/api/tags", timeout=1.5)
         nomes = {m["name"] for m in r.json().get("models", [])}
         valor = r.status_code == 200 and modelo_rapido() in nomes
+        if valor:
+            _cache_disponivel["ultimo_ok"] = time.monotonic()
+    except httpx.TimeoutException:
+        valor = _ocupado_recente()
     except (httpx.HTTPError, ValueError, KeyError):
         valor = False
     _cache_disponivel.update(quando=time.monotonic(), valor=valor)
@@ -88,6 +106,7 @@ def estado() -> dict:
         "disponivel": disponivel(),
         "modelo_rapido": modelo_rapido(),
         "modelo_redacao": modelo_redacao(),
+        "modelo_triagem": modelo_triagem(),
     }
 
 
@@ -99,13 +118,23 @@ def status_detalhado() -> dict:
     try:
         tags = _http().get(f"{_url()}/api/tags", timeout=1.5).json().get("models", [])
         ps = _http().get(f"{_url()}/api/ps", timeout=1.5).json().get("models", [])
+    except httpx.TimeoutException as exc:
+        if base["disponivel"] and _ultimo_status:
+            # ocupado gerando: mostra o último estado conhecido em vez de "fora do ar"
+            return {**_ultimo_status, **estado(), "ocupado": True}
+        return {**base, "erro": f"Ollama fora do ar ({exc.__class__.__name__})."}
     except (httpx.HTTPError, ValueError) as exc:
         return {**base, "erro": f"Ollama fora do ar ({exc.__class__.__name__})."}
     base["instalados"] = sorted(m["name"] for m in tags)
     base["carregados"] = [
         {"nome": m["name"], "processador": "GPU" if m.get("size_vram") else "CPU"} for m in ps
     ]
+    _ultimo_status.clear()
+    _ultimo_status.update(base)
     return base
+
+
+_ultimo_status: dict[str, Any] = {}
 
 
 # Registro das últimas chamadas ao modelo (memória do processo): mostra a IA trabalhando.
@@ -165,12 +194,13 @@ def _validar(modelo_pydantic: type[BaseModel], dados: dict) -> BaseModel:
 
 
 def aquecer() -> None:
-    """Carrega o modelo rápido na memória ao subir o servidor (rodar em segundo plano)."""
+    """Carrega os modelos na memória ao subir o servidor (rodar em segundo plano)."""
     if not disponivel():
         return
-    with contextlib.suppress(LLMIndisponivel):
-        chamar_json(modelo_rapido(), "Responda só com JSON.", "ok", {"type": "object"}, timeout=300,
-                    tarefa="aquecimento")
+    for modelo in dict.fromkeys((modelo_rapido(), modelo_triagem())):  # sem repetir se forem iguais
+        with contextlib.suppress(LLMIndisponivel):
+            chamar_json(modelo, "Responda só com JSON.", "ok", {"type": "object"}, timeout=300,
+                        tarefa="aquecimento")
 
 
 def _cortar(v: str, limite: int) -> str:
@@ -217,7 +247,7 @@ ESQUEMA_CLASSIFICAR = {
 
 def classificar(texto: str, modelo: str | None = None) -> tuple[dict, dict]:
     dados, meta = chamar_json(
-        modelo or modelo_rapido(), PROMPT_CLASSIFICAR, f"<mensagem>{texto}</mensagem>", ESQUEMA_CLASSIFICAR,
+        modelo or modelo_triagem(), PROMPT_CLASSIFICAR, f"<mensagem>{texto}</mensagem>", ESQUEMA_CLASSIFICAR,
         tarefa="classificar mensagem",
     )
     c = _validar(Classificacao, dados)

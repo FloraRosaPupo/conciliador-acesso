@@ -3,11 +3,12 @@
 DB_PATH é lido na hora de cada conexão, nunca no import: os testes trocam o caminho
 com monkeypatch e cada um usa um banco temporário.
 
-Dados de exemplo: anexos A, B, C e D do enunciado do desafio (fictícios).
+Dados de exemplo: anexos A, B, C e D do enunciado do desafio (fictícios), lidos de data/anexos/.
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import sqlite3
@@ -78,48 +79,41 @@ CREATE TABLE IF NOT EXISTS caixa (
 );
 """
 
+# Anexos A a D do desafio, exatamente como a página entrega ("Copiar CSV"): data/anexos/*.csv.
+# O banco é semeado a partir desses arquivos; tests/test_anexos.py garante que continuam iguais.
+ANEXOS = Path(__file__).resolve().parent.parent / "data" / "anexos"
+
+
+def _csv(nome: str) -> list[dict]:
+    with open(ANEXOS / nome, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _vazio(v: str) -> str | None:
+    """'nunca', '—' e vazio viram None (sem data / sem texto)."""
+    v = v.strip()
+    return None if v in ("", "—", "-", "nunca") else v
+
+
+def _sem_aspas(v: str | None) -> str | None:
+    return v.strip("“”\"' ") if v else v
+
+
+def _meses(v: str) -> int:
+    return int(v.split()[0])  # "12 meses" -> 12
+
+
 # Anexo B · planilha de ofertas
-OFERTAS = [
-    ("Programa Anual", "R$ 1.497 à vista", "Alunos", 12),
-    ("Programa Anual 12x", "12x de R$ 124,75", "Alunos", 12),
-]
+OFERTAS = [(o["oferta"], o["preço"], o["grupo na comunidade"], _meses(o["duração do acesso"]))
+           for o in _csv("B_ofertas.csv")]
 # Anexo A · vendas (o anexo não traz nome nem telefone; o nome sai do e-mail)
-VENDAS = [
-    ("V001", "2026-11-20", "ana.souza@exemplo.com", "A", "Programa Anual", "aprovada"),
-    ("V002", "2026-11-20", "bruno.lima@exemplo.com", "B", "Programa Anual 12x", "aprovada"),
-    ("V003", "2026-11-21", "carla.mendes@exemplo.com", "A", "Programa Anual", "reembolsada"),
-    ("V004", "2026-11-22", "diego.alves@exemplo.com", "C", "Programa Anual", "aprovada"),
-    ("V005", "2026-11-23", "elisa.rocha@exemplo.com", "A", "Oferta Janeiro", "aprovada"),
-    ("V006", "2026-11-23", "fabio.nunes@exemplo.com", "B", "Oferta Janeiro", "aprovada"),
-    ("V007", "2026-11-24", "gabi.costa@exemplo.com", "A", "Programa Anual 12x", "aprovada"),
-    ("V008", "2026-11-24", "helena.prado@exemplo.com", "C", "Oferta Janeiro", "aprovada"),
-    ("V009", "2026-11-25", "igor.santos@exemplo.com", "A", "Programa Anual", "aprovada"),
-    ("V010", "2026-11-25", "julia.ramos@exemplo.com", "B", "Programa Anual", "reembolsada"),
-    ("V011", "2026-11-26", "karen.dias@exemplo.com", "A", "Programa Anual 12x", "aprovada"),
-    ("V012", "2025-11-10", "leo.martins@exemplo.com", "A", "Programa Anual", "aprovada"),
-]
+VENDAS = [(v["id_venda"], v["data"], v["email_compra"], v["plataforma"], v["oferta"], v["status"])
+          for v in _csv("A_vendas.csv")]
 # Anexo C · membros da comunidade (último acesso "nunca" = None)
-MEMBROS = [
-    ("ana.souza@exemplo.com", "Alunos", "Básico", "2026-12-01"),
-    ("bruno.lima@exemplo.com", "Alunos", "Básico", "2026-11-21"),
-    ("carla.mendes@exemplo.com", "Alunos", "Básico", "2026-11-22"),
-    ("diego.alves@exemplo.com", "Alunos", "Básico", None),
-    ("gabi.costa.trabalho@exemplo.com", "Alunos", "Básico", "2026-11-30"),
-    ("igor.santos@exemplo.com", "Alunos", "Básico", "2026-11-29"),
-    ("julia.ramos@exemplo.com", "Alunos", "Básico", "2026-11-26"),
-    ("karen.dias@exemplo.com", "Alunos", "Intermediário", "2026-12-02"),
-    ("leo.martins@exemplo.com", "Alunos", "Avançado", "2026-11-28"),
-    ("marcos.vieira@exemplo.com", "Alunos", "Básico", "2026-10-15"),
-]
-# Anexo D · fila de avaliação de nível
-FILA_NIVEL = [
-    ("bruno.lima@exemplo.com", "2026-11-10", "Entendo séries sem legenda, travo para falar", "aguardando"),
-    ("igor.santos@exemplo.com", "2026-11-12", "Uso inglês no trabalho por e-mail", "aguardando"),
-    ("ana.souza@exemplo.com", "2026-11-18", "Sei o básico, tenho vergonha de falar", "aguardando"),
-    ("diego.alves@exemplo.com", None, None, "nunca pediu"),
-    ("karen.dias@exemplo.com", "2026-10-01", "Morei 6 meses fora", "avaliada: Intermediário"),
-]
-# Caixa de entrada de exemplo: mensagens INVENTADAS no espírito dos motivos de contato do enunciado
+MEMBROS = [(m["email"], m["grupos"], m["nível"], _vazio(m["último acesso"])) for m in _csv("C_membros.csv")]
+# Anexo D · fila de avaliação de nível (aspas e "—" do anexo removidos)
+FILA_NIVEL = [(f["email"], _vazio(f["pediu avaliação em"]), _sem_aspas(_vazio(f["autoavaliação do aluno"])), f["status"])
+              for f in _csv("D_fila_nivel.csv")]# Caixa de entrada de exemplo: mensagens INVENTADAS no espírito dos motivos de contato do enunciado
 CAIXA = [
     (1, "elisa.rocha@exemplo.com", "Comprei a Oferta Janeiro e até agora não consegui entrar na comunidade.", "2026-12-02"),
     (2, "gabi.costa@exemplo.com", "Paguei com meu e-mail pessoal e na comunidade uso o do trabalho. Estou sem acesso às aulas.", "2026-12-02"),

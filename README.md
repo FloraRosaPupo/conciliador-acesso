@@ -4,7 +4,7 @@ Protótipo funcional para o desafio de produto da vaga de Analista de Tech e IA.
 
 > **O LLM lê, a regra decide.** Quem tem direito a acesso, vencimento, reembolso e destino da mensagem é regra em código, testada. O modelo classifica, traduz, redige e sugere; toda saída dele passa por esquema e pela regra, e há plano B quando ele falha.
 
-Dados: anexos A a E do enunciado (fictícios), data de referência 03/12/2026. As mensagens de suporte e o aviso da plataforma C são **inventados** (o enunciado não traz exemplo).
+Dados: anexos A a E do enunciado (fictícios), salvos sem alteração em `data/anexos/` (um teste garante que continuam iguais ao desafio), data de referência 03/12/2026. As mensagens de suporte e o aviso da plataforma C são **inventados** (o enunciado não traz exemplo).
 
 ## Descrição
 
@@ -25,8 +25,8 @@ Com os anexos, o painel mostra **11 ações**.
 ## Stack e bibliotecas
 - Python 3.12+, FastAPI, Pydantic v2, SQLite (PostgreSQL em produção), httpx
 - IA local: [Ollama](https://ollama.com), saída presa a JSON Schema e validada por Pydantic
-  - `qwen2.5:1.5b`: triagem do suporte e tradução de aviso
-  - `qwen2.5:7b`: rascunho de resposta e sugestão de nível
+  - `qwen2.5:1.5b`: tradução de aviso em formato novo
+  - `qwen2.5:7b`: triagem do suporte (o único medido que passa no gate), rascunho de resposta e sugestão de nível
 - Linha de base clássica: scikit-learn (TF-IDF + regressão logística)
 - Interface: um único `front/index.html` servido pela API (Space Grotesk + Inter, modo claro/escuro com `light-dark()`)
 - Qualidade: pytest, ruff, Playwright (verificação manual da interface), GitHub Actions
@@ -59,7 +59,8 @@ Testes e gate (mesmos comandos da CI):
 ## Estrutura
 ```
 app/rules.py       regras puras: normalização, avisos A/B, conciliação, ficha, juiz, filtro de risco, nível
-app/db.py          SQLite: schema, dados dos anexos, auditoria (caminho lido na hora da conexão)
+app/db.py          SQLite: schema, auditoria; semeado a partir de data/anexos (caminho lido na hora da conexão)
+data/anexos/       anexos A a D em CSV e os dois avisos do anexo E, exatamente como o desafio entrega
 app/llm.py         Ollama com JSON Schema, registro de atividade, plano B por palavras-chave
 app/avaliacao.py   pipeline de classificação (o mesmo da API) e métricas
 app/main.py        API com guardrails
@@ -68,7 +69,7 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 ```
 
 ## Validação e limites
-- **114 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
+- **127 testes** (regras e API com banco temporário) e ruff passando; a CI (Python 3.12) roda lint, testes, gate de métricas e confere se o contrato OpenAPI está atualizado. Os testes simulam o modelo; não dependem do Ollama.
 - **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**. Para números reais: ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
 - **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):
 

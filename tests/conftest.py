@@ -1,3 +1,4 @@
+import json
 import os
 
 # Os testes nunca dependem do modelo local: o LLM fica desligado, salvo quando um teste o simula.
@@ -10,24 +11,10 @@ from fastapi.testclient import TestClient
 
 from app import db
 
-# Anexo E · plataforma A, venda aprovada (e-mail com espaço no final, como no enunciado)
-AVISO_A_ANEXO = {
-    "event": "PURCHASE_APPROVED",
-    "data": {
-        "transaction": "V005",
-        "approved_at": "2026-11-23T14:02:11-03:00",
-        "product": {"offer_name": "Oferta Janeiro"},
-        "buyer": {"name": "Elisa Rocha", "email": "Elisa.Rocha@exemplo.com ", "phone": "+5541999990005"},
-    },
-}
-# Anexo E · plataforma B, reembolso
-AVISO_B_ANEXO = {
-    "tipo": "reembolso",
-    "id_venda": "V010",
-    "data_evento": "28/11/2026 10:15",
-    "oferta": "Programa Anual",
-    "cliente": {"nome": "Julia Ramos", "email": "julia.ramos@exemplo.com", "telefone": "41999990010"},
-}
+# Anexo E, lido dos arquivos do desafio (data/anexos): plataforma A, venda aprovada (e-mail com espaço
+# no final, como no enunciado), e plataforma B, reembolso.
+AVISO_A_ANEXO = json.loads((db.ANEXOS / "E_plataforma_A_venda_aprovada.json").read_text(encoding="utf-8"))
+AVISO_B_ANEXO = json.loads((db.ANEXOS / "E_plataforma_B_reembolso.json").read_text(encoding="utf-8"))
 # Venda nova no formato A (para testar criação e idempotência)
 AVISO_A_NOVO = {
     "event": "PURCHASE_APPROVED",

@@ -399,3 +399,58 @@ def test_toda_operacao_de_efeito_existe_no_banco():
     # regressão: a API chama db.<operação> pelo nome; um nome errado só quebraria ao clicar em Aplicar
     for op in ("cadastrar_oferta", "adicionar_grupo", "adicionar_membro", "remover_membro", "vincular_email"):
         assert callable(getattr(db, op))
+
+
+# --- status da IA com o Ollama ocupado ----------------------------------------
+
+class _ClienteLento:
+    def get(self, *a, **k):
+        import httpx
+        raise httpx.ReadTimeout("ocupado")
+
+
+def _ollama_lento(monkeypatch, ultimo_ok_ha_s):
+    import time
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setattr(llm, "_http", lambda: _ClienteLento())
+    monkeypatch.setitem(llm._cache_disponivel, "quando", 0.0)
+    monkeypatch.setitem(llm._cache_disponivel, "ultimo_ok", time.monotonic() - ultimo_ok_ha_s)
+
+
+def test_ollama_ocupado_que_respondeu_ha_pouco_continua_disponivel(monkeypatch):
+    # regressão: gerando com o 7b, a checagem estourava 1,5 s e a tela mostrava "IA local · desligada"
+    _ollama_lento(monkeypatch, ultimo_ok_ha_s=10)
+    assert llm.disponivel() is True
+
+
+def test_ollama_sem_resposta_ha_muito_tempo_fica_indisponivel(monkeypatch):
+    _ollama_lento(monkeypatch, ultimo_ok_ha_s=llm.TOLERANCIA_OCUPADO_S + 5)
+    assert llm.disponivel() is False
+
+
+def test_status_com_ollama_ocupado_repete_o_ultimo_estado(monkeypatch):
+    _ollama_lento(monkeypatch, ultimo_ok_ha_s=10)
+    monkeypatch.setattr(llm, "_ultimo_status", {"instalados": ["qwen2.5:1.5b"], "carregados": [{"nome": "qwen2.5:7b", "processador": "CPU"}], "erro": None})
+    s = llm.status_detalhado()
+    assert s["disponivel"] is True and s["ocupado"] is True and s["erro"] is None
+    assert s["carregados"][0]["nome"] == "qwen2.5:7b"
+
+
+# --- nível: quando a sugestão do modelo vale ------------------------------------
+
+def test_nivel_com_certeza_baixa_e_diferente_da_regra_mantem_a_regra():
+    # regressão (anexo D): Karen, avaliada Intermediário pelo professor, recebeu "Básico" com certeza 35%
+    motivo = rules.motivo_para_manter_regra("Básico", 0.35, "Intermediário")
+    assert motivo and "35%" in motivo
+
+
+def test_nivel_com_certeza_alta_a_um_nivel_da_regra_vale_o_modelo():
+    assert rules.motivo_para_manter_regra("Avançado", 0.8, "Intermediário") is None
+
+
+def test_nivel_igual_a_regra_vale_mesmo_com_certeza_baixa():
+    assert rules.motivo_para_manter_regra("Básico", 0.2, "Básico") is None
+
+
+def test_nivel_a_dois_niveis_da_regra_mantem_a_regra_mesmo_com_certeza_alta():
+    assert rules.motivo_para_manter_regra("Avançado", 0.95, "Básico")
