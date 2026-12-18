@@ -136,14 +136,8 @@ def alunos(q: str = "") -> dict[str, Any]:
 
 @app.post("/api/suporte/classificar")
 def classificar(body: Mensagem) -> dict[str, Any]:
-    """Regra antes do LLM: termos de risco vão direto para humano."""
-    if llm.RISCO.search(body.texto):
-        return {"categoria": "financeiro", "confianca": 1.0, "destino": "humano", "origem": "regra_risco"}
-    r = llm.classify_message(body.texto) if llm.available() else None
-    if r is None:
-        return {"categoria": "outros", "confianca": 0.0, "destino": "humano", "origem": "sem_llm"}
-    destino = "humano" if r["categoria"] == "financeiro" or r["confianca"] < 0.7 else "agente"
-    return {**r, "destino": destino, "origem": "llm"}
+    """Mesmo pipeline da avaliação: risco, depois modelo (se houver chave) ou plano B, depois destino."""
+    return avaliacao.classificar(body.texto)
 
 
 class Aviso(BaseModel):
