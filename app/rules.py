@@ -10,8 +10,10 @@ import calendar
 import itertools
 import re
 import unicodedata
+from collections import Counter
 from datetime import date, datetime
 from difflib import SequenceMatcher
+from functools import lru_cache
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -133,6 +135,7 @@ def sem_acento(texto: str) -> str:
     ).lower()
 
 
+@lru_cache(maxsize=1024)  # poucos nomes de oferta, consultados milhares de vezes por conciliação
 def chave_oferta(nome: str) -> str:
     """Ofertas são comparadas pelo nome, sem acento, caixa ou espaços extras."""
     return re.sub(r"\s+", " ", sem_acento(nome or "")).strip()
@@ -443,6 +446,25 @@ def similaridade(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio()
 
 
+Perfil = tuple[int, Counter]
+
+
+def perfil(email: str) -> Perfil:
+    """Tamanho e contagem de letras: calculados uma vez por e-mail."""
+    return len(email), Counter(email)
+
+
+def pode_ser_parecido(a: Perfil, b: Perfil, minimo: float = LIMIAR_SIMILARIDADE) -> bool:
+    """Limite superior barato da similaridade (o mesmo do quick_ratio do difflib): se der False, o par nunca
+    chega ao mínimo, e o cálculo caro é pulado. O resultado da conciliação não muda.
+    Sem esse corte, 42 mil alunos levavam ~86 s (scripts/escala.py)."""
+    (la, ca), (lb, cb) = a, b
+    total = la + lb
+    if not total or 2 * min(la, lb) / total < minimo:
+        return False
+    return 2 * sum(min(n, cb[c]) for c, n in ca.items()) / total >= minimo
+
+
 def _acao(tipo: str, chave: str, titulo: str, motivo: str, evidencia: dict) -> dict:
     return {
         "id": f"{tipo}:{chave}",
@@ -489,6 +511,7 @@ def conciliar(ofertas: list[dict], vendas: list[dict], membros: list[dict], hoje
         return any(vigente(v) for v in vendas_por_email.get(email, []))
 
     orfaos = [m for m in membros if m["email"] not in vendas_por_email and m.get("email_venda") not in vendas_por_email]
+    perfis_orfaos = {m["email"]: perfil(m["email"]) for m in orfaos}
     orfaos_sugeridos: set[str] = set()
     ofertas_faltando: dict[str, tuple[str, list[str]]] = {}
 
@@ -535,7 +558,9 @@ def conciliar(ofertas: list[dict], vendas: list[dict], membros: list[dict], hoje
                 ))
             continue
 
-        candidatos = [(similaridade(v["email"], m["email"]), m) for m in orfaos if m["email"] not in orfaos_sugeridos]
+        pv = perfil(v["email"])
+        candidatos = [(similaridade(v["email"], m["email"]), m) for m in orfaos
+                      if m["email"] not in orfaos_sugeridos and pode_ser_parecido(pv, perfis_orfaos[m["email"]])]
         melhor = max(candidatos, key=lambda c: c[0], default=None)
         if melhor and melhor[0] >= LIMIAR_SIMILARIDADE:
             orfaos_sugeridos.add(melhor[1]["email"])

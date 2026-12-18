@@ -24,7 +24,26 @@ jobs:
         run: pytest -q
       - name: Gate de métricas (escreve a tabela no resumo do job)
         run: python scripts/avaliar.py
+      - name: Escala (4.200 alunos gerados; tabela no resumo do job)
+        run: python scripts/escala.py --alunos 4200 >> "$GITHUB_STEP_SUMMARY"
       - name: Contrato OpenAPI atualizado
         run: |
           python scripts/gerar_contrato.py
           git diff --exit-code docs/contrato/openapi.json
+
+  ponta-a-ponta:
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: nenhum
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependências e o Chromium
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Interface no navegador (390 e 1366 px, fluxo da Elisa)
+        run: pytest -m e2e -q

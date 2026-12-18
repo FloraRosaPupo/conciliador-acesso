@@ -7,6 +7,7 @@ então o número medido é o do caminho que roda de verdade.
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 from typing import Literal
@@ -103,6 +104,29 @@ def classificar_mensagem(texto: str, modo: Modo = "auto", _classico=None) -> dic
 # Métricas
 # ---------------------------------------------------------------------------
 
+Z_95 = 1.96
+
+
+def intervalo_wilson(acertos: int, n: int, z: float = Z_95) -> tuple[float, float]:
+    """Intervalo de confiança de 95% para uma proporção (Wilson: não sai de 0 a 1 e funciona com n pequeno)."""
+    if n == 0:
+        return (0.0, 1.0)
+    p = acertos / n
+    centro = (p + z * z / (2 * n)) / (1 + z * z / n)
+    meia = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return (round(max(0.0, centro - meia), 3), round(min(1.0, centro + meia), 3))
+
+
+def amostra_para_margem(p: float, margem: float, z: float = Z_95) -> int:
+    """Quantas mensagens rotuladas seriam precisas para medir a proporção p com ± margem (95%)."""
+    return math.ceil(z * z * p * (1 - p) / (margem * margem))
+
+
+def com_intervalo(res: dict) -> dict:
+    """Acrescenta o IC 95% da acurácia. Recalculado a partir de n e acurácia: vale também para medições salvas."""
+    n = res.get("n") or 0
+    return {**res, "acuracia_ic95": list(intervalo_wilson(round(res["acuracia"] * n), n))}
+
 def metricas(rotulos: list[str], saidas: list[dict]) -> dict:
     n = len(rotulos)
     previstos = [s["categoria"] for s in saidas]
@@ -152,7 +176,7 @@ def avaliar(modo: Modo, conjunto: list[dict] | None = None) -> dict:
         # modo llm mede o caminho real: se o modelo falhar numa mensagem, ela cai no plano B (e é contada)
         execucao = "auto" if modo == "llm" else modo
         saidas = [classificar_mensagem(d["texto"], execucao) for d in conjunto]
-    res = metricas(rotulos, saidas)
+    res = com_intervalo(metricas(rotulos, saidas))
     res["modo"] = modo
     res["origens"] = {o: sum(s["origem"] == o for s in saidas) for o in ("regra", "modelo", "plano_b", "classico")}
     if modo == "llm":
@@ -189,7 +213,7 @@ def resultados_llm_salvos() -> dict[str, dict]:
     """Medições do modelo local feitas por scripts/avaliar.py --llm (uma por modelo)."""
     saida = {}
     for arquivo in sorted(RESULTADO_LLM.parent.glob("avaliacao_llm*.json")):
-        r = json.loads(arquivo.read_text(encoding="utf-8"))
+        r = com_intervalo(json.loads(arquivo.read_text(encoding="utf-8")))
         r["falhas_meta"] = checar_metas(r)  # recalculado: nunca confiar no que está gravado
         saida[f"llm:{r.get('modelo') or arquivo.stem}"] = r
     return saida

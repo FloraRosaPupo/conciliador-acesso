@@ -9,7 +9,7 @@
 
 ## Como a IA foi usada para construir rápido
 - **Spec → código → teste em ciclo curto**: o Claude Code escreveu regras, API e testes a partir das specs; eu defini o problema, as prioridades, as regras de honestidade e a escolha da IA local, e revisei.
-- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (127 testes, sem depender do modelo).
+- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (140 testes, sem depender do modelo, mais 4 de ponta a ponta no navegador).
 - **A IA do produto foi testada como software**: o mesmo pipeline roda na API e no script de avaliação, com gate na CI.
 
 ## O que a medição ensinou (30 mensagens inventadas, mesmo pipeline da API)

@@ -12,6 +12,10 @@ Reduzir o tempo até a primeira resposta (mais de 24 h nos picos; 1.300 conversa
 - **RF-S6** Nível (Básico, Intermediário, Avançado) sugerido a partir da autoavaliação em texto livre (anexo D). A regra pontua sinais (entende sem legenda +2, usa inglês/e-mail +1, trava para falar −2, ...). O modelo lê o texto e responde no mesmo formato; se divergir 2 níveis da regra, ou divergir com certeza abaixo de 60%, vale a regra. Professor confirma na primeira aula.
 - **RF-S7** Toda saída informa a origem: `regra`, `modelo`, `plano_b` ou `classico`.
 - **RF-S8** A interface mostra o estado da IA local (online, modelos instalados e carregados, CPU/GPU) e as últimas chamadas (tarefa, latência, tokens, resultado).
+- **RF-S5b** Toda acurácia vem com o intervalo de confiança de 95% (Wilson), recalculado a partir de `n` também para medições salvas, e com a amostra que seria necessária para medir com ±5 e ±3 pontos.
+- **RF-S9** Modelos por tarefa: triagem no `qwen2.5:7b` (`LLM_MODELO_TRIAGEM`, ADR 0007), tradução de aviso no `qwen2.5:1.5b`, rascunho e nível no 7b. Um só cliente HTTP reutilizado, em `127.0.0.1` (com `localhost`, o Windows tentava IPv6 primeiro e cada chamada perdia ~2 s).
+- **RF-S10** Com o Ollama ocupado gerando, uma checagem de status que só estourou o tempo não marca a IA como desligada se ela respondeu nos últimos 2 minutos: o status repete o último estado conhecido, com `ocupado: true`.
+- **RF-S11** A certeza do nível vem do modelo no campo `certeza` (com o nome "confianca", o modelo entendia a confiança do aluno) e precisa estar entre 0 e 1; fora disso, a saída é recusada pelo esquema.
 
 ## Critérios de aceite
 | CA | Descrição |
@@ -21,8 +25,11 @@ Reduzir o tempo até a primeira resposta (mais de 24 h nos picos; 1.300 conversa
 | CA-S3 | Sem modelo, a classificação usa o plano B; modo `llm` sem modelo → 503. |
 | CA-S4 | Saída do modelo fora do esquema é recusada; justificativa longa é cortada, não descarta a classificação. |
 | CA-S5 | Gate: acurácia ≥ 85%, financeiro para pessoa = 100%, erros no agente = 0 (linha de base, no conjunto inventado). |
+| CA-S6 | 27 acertos em 30 → IC 95% de 74,4% a 96,5%; o intervalo fica em 0 a 1 e estreita com mais dados; 90% com ±5 pontos exige 139 mensagens, com ±3, 385; toda abordagem da API traz o intervalo; intervalo gravado num JSON é ignorado e recalculado. |
 | CA-N1 | Anexo D pela regra: Bruno → Intermediário, Igor → Intermediário, Ana → Básico, Karen → Intermediário (igual à avaliação do professor). Texto vazio → 422. Modelo a 2 níveis da regra → vale a regra; a 1 nível com certeza < 60% → vale a regra (caso da Karen: modelo disse Básico com 35%); a 1 nível com certeza ≥ 60% → aceito, com o nível da regra ao lado. |
+| CA-N2 | Certeza do nível fora de 0–1 é recusada pelo esquema; `certeza` vira `confianca` na saída. |
 | CA-L1 | `/api/llm/status` e `/api/llm/atividade` respondem também com a IA desligada. |
+| CA-L2 | Cliente HTTP reutilizado e URL padrão em `127.0.0.1`. Ollama que só estourou o tempo e respondeu há menos de 2 min continua disponível, e o status repete o último estado; sem resposta há mais tempo, fica indisponível. |
 
 ## Fora de escopo
 Envio automático de resposta; chatbot (só ideia: ferramentas `buscar_ficha`, `status_acesso`, `liberar_acesso` passando pelas mesmas regras).

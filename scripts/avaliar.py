@@ -26,7 +26,8 @@ from app import avaliacao, llm
 def linha(nome: str, r: dict) -> str:
     falhas = avaliacao.checar_metas(r)
     lat = f"{r['latencia_media_ms']} ms" if r.get("latencia_media_ms") is not None else "–"
-    return (f"| {nome} | {r['acuracia']:.1%} | {r['recall_financeiro_pessoa']:.0%} | {r['erros_no_agente']} "
+    lo, hi = r["acuracia_ic95"]
+    return (f"| {nome} | {r['acuracia']:.1%} | {lo:.0%}–{hi:.0%} | {r['recall_financeiro_pessoa']:.0%} | {r['erros_no_agente']} "
             f"| {r['taxa_automacao']:.0%} | {lat} | {'sim' if not falhas else 'não: ' + '; '.join(falhas)} |")
 
 
@@ -70,9 +71,13 @@ def main() -> int:
         "",
         "> Conjunto de 30 mensagens **inventadas**. Metas são hipóteses iniciais.",
         "",
-        "| Abordagem | Acurácia | Financeiro → pessoa | Erros no agente | Automação | Latência média | Passa no gate |",
-        "|---|---|---|---|---|---|---|",
+        "| Abordagem | Acurácia | IC 95% | Financeiro → pessoa | Erros no agente | Automação | Latência média | Passa no gate |",
+        "|---|---|---|---|---|---|---|---|",
         *[linha(n, r) for n, r in resultados.items()],
+        "",
+        f"> IC 95% pelo método de Wilson, n = {resultados['Palavras-chave (gate)']['n']}. Com 90% de acerto, medir com "
+        f"±5 pontos exigiria {avaliacao.amostra_para_margem(0.9, 0.05)} mensagens; com ±3 pontos, "
+        f"{avaliacao.amostra_para_margem(0.9, 0.03)}.",
         "",
     ]
     texto = "\n".join(tabela)

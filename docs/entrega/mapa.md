@@ -20,7 +20,7 @@ Impacto e complexidade são **estimativas da candidata**, não medidas.
 ## Como a IA entra (no protótipo, local e medida)
 | Tarefa | Modelo | Guarda | Medido nesta máquina (CPU) |
 |---|---|---|---|
-| Triagem do suporte | qwen2.5:7b (padrão; o 1.5b também foi medido) | filtro de risco antes; limiar 70% por regra | 1.5b: 66,7%, ~8 s, 0% automação (confiança não calibrada). **7b: 90%, ~20 s, 77% automação, 0 erro no agente, passa no gate** |
+| Triagem do suporte | qwen2.5:7b (padrão; o 1.5b também foi medido) | filtro de risco antes; limiar 70% por regra | 1.5b: 66,7%, ~8 s, 0% automação (confiança não calibrada). **7b: 90% (IC 95%: 74–97%, n = 30), ~20 s, 77% automação, 0 erro no agente, passa no gate**; o piso do intervalo fica abaixo da meta de 85%: falta amostra real |
 | Aviso em formato novo | qwen2.5:1.5b | esquema + cada valor conferido no aviso original | traduziu o exemplo C em ~16 s, aceito pela regra |
 | Rascunho de resposta | qwen2.5:7b | só campos necessários; juiz por regra; pessoa aprova | ~1,5 min por rascunho |
 | Nível | qwen2.5:7b | se divergir 2 níveis da regra, ou diverge com certeza < 60%, vale a regra | 30–90 s por aluno; sem avaliação sistemática |

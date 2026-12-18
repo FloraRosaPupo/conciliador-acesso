@@ -24,6 +24,7 @@ Dar à pessoa do suporte, em uma tela, tudo o que ela precisa para responder (co
 | CA-J2 | ID de outro aluno reprova. |
 | CA-J3 | "Já liberei" sem registro reprova; com registro aprova. "Reembolso processado" reprova. |
 | CA-J4 | O texto padrão da regra passa no juiz em todas as categorias. |
+| CA-J5 | Juiz para um aluno que não existe → 404. |
 
 ## Fora de escopo
 Juiz por LLM (só depois de medir a concordância entre o juiz por regra e uma pessoa em ~100 respostas); envio pelo canal real.
