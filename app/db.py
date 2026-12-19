@@ -12,7 +12,7 @@ import csv
 import json
 import os
 import sqlite3
-from datetime import UTC, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = os.environ.get("CONCILIADOR_DB", str(Path(__file__).resolve().parent.parent / "dados.sqlite"))
@@ -126,8 +126,16 @@ CAIXA = [
 ]
 
 
+BRASILIA = timezone(timedelta(hours=-3), "BRT")  # sem horário de verão desde 2019
+
+
 def agora() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
+    """Momento da auditoria: o dia do cenário (data_referencia) com a hora real de Brasília.
+
+    Assim o registro bate com o "hoje" da tela em vez de mostrar a data e o fuso reais da máquina.
+    """
+    hora = datetime.now(BRASILIA).timetz()
+    return datetime.combine(date.fromisoformat(data_referencia()), hora).isoformat(timespec="seconds")
 
 
 def init(seed: bool = True) -> None:

@@ -16,7 +16,7 @@ Cada CA das specs aponta para o teste (`tests/`) ou para o avaliador (`scripts/a
 | CA-A1 | 01 | `test_api.py::test_revisar_e_risco_retornam_403` |
 | CA-A2 | 01 | `test_api.py::test_liberar_bloqueado_so_depois_de_cadastrar_oferta` |
 | CA-A3 | 01 | `test_api.py::test_acao_inexistente_retorna_409`, `test_aplicar_duas_vezes_a_segunda_e_recusada`, `test_remover_e_vincular` |
-| CA-A4 | 01 | `test_api.py::test_auditoria_registra_aplicadas_e_recusadas` |
+| CA-A4 | 01 | `test_api.py::test_auditoria_registra_aplicadas_e_recusadas`, `test_auditoria_usa_o_dia_do_cenario_no_horario_de_brasilia` |
 | CA-A5 | 01 | `test_rules.py::test_efeito_cadastrar_oferta_usa_grupo_e_duracao_padrao`, `test_efeito_liberar_membro_existente_so_adiciona_grupo`, `test_efeito_liberar_quem_nao_e_membro_cria_membro_com_data_de_hoje`, `test_efeito_de_tipo_so_leitura_e_recusado`, `test_toda_operacao_de_efeito_existe_no_banco` |
 | CA-W1 | 01 | `test_api.py::test_webhook_formato_a_cria_e_e_idempotente`, `test_webhook_reembolso_gera_acao_de_remover` |
 | CA-W2 | 01 | `test_api.py::test_webhook_desconhecido_sem_modelo_retorna_422_com_plano_b`, `test_rules.py::test_plano_b_mapeia_formato_c_por_padroes` |

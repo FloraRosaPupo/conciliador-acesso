@@ -75,6 +75,14 @@ def test_auditoria_registra_aplicadas_e_recusadas(cliente):
     ]
 
 
+def test_auditoria_usa_o_dia_do_cenario_no_horario_de_brasilia(cliente):
+    # regressão: a auditoria mostrava a data real em UTC (ex.: 2026-12-19 03:58) com a tela em "hoje: 03/12/2026"
+    _aplicar(cliente, "vincular_email:V007")
+    quando = cliente.get("/api/auditoria").json()["registros"][0]["quando"]
+    assert quando.startswith(db.data_referencia() + "T")
+    assert quando.endswith("-03:00")
+
+
 # --- CA-W1..W4: avisos -------------------------------------------------------
 
 def test_webhook_formato_a_cria_e_e_idempotente(cliente):
