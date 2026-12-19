@@ -4,7 +4,7 @@
 1. **Organização:** li os anexos, escolhi o fluxo de acesso (31% do suporte, causa determinística), escrevi as specs com critérios de aceite antes do código (SDD) e liguei cada critério a um teste.
 2. **Tempo:** cerca de 4 h, em 2 dias: 1 h de planejamento (ler o desafio e os anexos, escolher o fluxo, escrever a especificação), 2 h de execução e validação, e 1 h de testes manuais na interface. Coube porque trabalhei com *spec-driven development*: escrevi primeiro a especificação, com critérios de aceite ligados a testes, e o Claude Code implementou a partir dela; eu conferia pelos testes e pela tela, sem revisar linha por linha. Assim sobrou tempo para medir a IA local (1.5b contra 7b) em vez de supor que funcionava.
 3. **Ferramentas e IAs:** Claude Code (Claude Opus 5.5) para specs, código, testes e documentação, com revisão minha; Ollama com qwen2.5:1.5b e 7b como IA do produto, rodando local (dados não saem da máquina); Playwright para conferir a interface.
-4. **Princípio:** o LLM lê, a regra decide; toda saída de modelo passa por esquema, por regra e tem plano B; medi os modelos em vez de supor.
+4. **Princípio:** a IA lê, a regra decide. Toda resposta da IA é conferida antes de ser usada; se ela falhar, um método simples sem IA assume (o "plano B"), então o sistema nunca depende só da IA. Medi os modelos em vez de supor.
 5. **Com mais tempo:** ~300 mensagens reais rotuladas por duas pessoas, calibrar a confiança, modo sombra de 2 a 4 semanas, medir a API da Anthropic no mesmo conjunto e integrar a plataforma que mais gera bloqueio.
 
 ## Como a IA foi usada para construir rápido
