@@ -38,7 +38,7 @@ Com os anexos, o painel mostra **11 ações**.
 - **Ficha do aluno** por nome, e-mail ou telefone; rascunho de resposta com só os campos necessários (sem e-mail/telefone/valor: LGPD) e **juiz** que reprova data fora da ficha, ID de outro aluno e "já liberei" sem registro.
 - **Triagem do suporte**: a caixa de entrada é classificada mensagem a mensagem, ao vivo, com confiança, destino e origem; dá para comparar IA local, palavras-chave e TF-IDF na mesma mensagem.
 - **Nível**: fila do anexo D com a sugestão da regra e da IA lado a lado.
-- **Avaliação dos modelos**: as três abordagens no mesmo conjunto, com os erros da IA.
+- **Avaliação dos modelos**: as quatro abordagens no mesmo conjunto, com os erros da IA.
 
 ## Como executar
 ```powershell
@@ -76,7 +76,7 @@ docs/              specs (SDD), ADRs, rastreabilidade CA → teste, contrato Ope
 ```
 
 ## Validação e limites
-- **140 testes** (regras e API com banco temporário) e ruff passando, mais **4 de ponta a ponta** no navegador. A CI (Python 3.12) roda lint, testes, gate de métricas, escala e contrato OpenAPI; um segundo job abre a interface no Chromium em 390 e 1366 px, passa pelas 7 seções (sem erro de JavaScript, sem "[object Object]"/"undefined"/"NaN", sem rolagem lateral) e faz o fluxo da Elisa. Os testes simulam o modelo; não dependem do Ollama. Uma regra da CI (`test_rastreabilidade.py`) falha se algum teste ficar sem critério de aceite.
+- **141 testes** (regras e API com banco temporário) e ruff passando, mais **4 de ponta a ponta** no navegador. A CI (Python 3.12) roda lint, testes, gate de métricas, escala e contrato OpenAPI; um segundo job abre a interface no Chromium em 390 e 1366 px, passa pelas 7 seções (sem erro de JavaScript, sem "[object Object]"/"undefined"/"NaN", sem rolagem lateral) e faz o fluxo da Elisa. Os testes simulam o modelo; não dependem do Ollama. Uma regra da CI (`test_rastreabilidade.py`) falha se algum teste ficar sem critério de aceite.
 - **O conjunto de avaliação tem 30 mensagens inventadas**, rotuladas pela mesma pessoa que escreveu as palavras-chave. Os 96,7% das palavras-chave são, portanto, **otimistas**.
 - **Com 30 mensagens, a incerteza é grande.** Cada acurácia vem com o intervalo de confiança de 95% (Wilson), calculado pelo script: o 7b mediu 90%, mas o acerto real pode estar entre 74% e 97%, e o piso fica **abaixo da meta de 85%**. Ou seja: o 7b passou no gate, mas não está provado que atinge a meta. Para medir 90% com ±5 pontos seriam 139 mensagens; com ±3, 385. Por isso a proposta é ~300 mensagens reais rotuladas por duas pessoas, calibração e 2 a 4 semanas em modo sombra.
 - **Medido nesta máquina, só CPU** (`docs/entrega/avaliacao_llm*.json`, mesmas 30 mensagens):

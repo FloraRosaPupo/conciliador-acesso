@@ -9,8 +9,23 @@
 
 ## Como a IA foi usada para construir rápido
 - **Spec → código → teste em ciclo curto**: o Claude Code escreveu regras, API e testes a partir das specs; eu defini o problema, as prioridades, as regras de honestidade e a escolha da IA local, e revisei.
-- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (140 testes, sem depender do modelo, mais 4 de ponta a ponta no navegador).
+- **Os anexos viraram testes**: as 11 ações esperadas, os dois avisos do anexo E e a fila do anexo D são casos de teste (141 testes, sem depender do modelo, mais 4 de ponta a ponta no navegador).
 - **A IA do produto foi testada como software**: o mesmo pipeline roda na API e no script de avaliação, com gate na CI.
+
+## Como a IA entra (no protótipo, local e medida)
+| Tarefa | Modelo | Guarda | Medido nesta máquina (CPU) |
+|---|---|---|---|
+| Triagem do suporte | qwen2.5:7b (padrão; o 1.5b também foi medido) | filtro de risco antes; limiar 70% por regra | 1.5b: 66,7%, ~8 s, 0% automação (confiança não calibrada). **7b: 90% (IC 95%: 74–97%, n = 30), ~20 s, 77% automação, 0 erro no agente, passa no gate**; o piso do intervalo fica abaixo da meta de 85%: falta amostra real |
+| Aviso em formato novo | qwen2.5:1.5b | esquema + cada valor conferido no aviso original | traduziu o exemplo C em ~16 s, aceito pela regra |
+| Rascunho de resposta | qwen2.5:7b | só campos necessários; juiz por regra; pessoa aprova | ~1,5 min por rascunho |
+| Nível | qwen2.5:7b | se divergir 2 níveis da regra, ou diverge com certeza < 60%, vale a regra | 30–90 s por aluno; sem avaliação sistemática |
+
+Em produção, a proposta é a API da Anthropic com o mesmo esquema (structured outputs). O custo estimado está no fim deste relato.
+
+**Dá para rodar sem GPU? (estimativa: números do desafio × tempos medidos aqui, em CPU)**
+- **Triagem:** 1.300 conversas/mês ≈ 43 por dia. A ~20 s cada no 7b ≈ **15 min de computador por dia**, em lote. Hoje a primeira resposta leva 9 h.
+- **Nível:** 60% de 4.200 alunos ≈ 2.500 nunca avaliados. A 30–90 s cada ≈ **21 a 63 h de computador, uma única vez**. Pela fila atual, com 2 professores a 20 min por conversa, seriam ≈ 840 h de professor.
+- Nos dois casos a IA só sugere: a pessoa (agente, professor) continua decidindo; o ganho é chegar com o caso já lido.
 
 ## O que a medição ensinou (30 mensagens inventadas, mesmo pipeline da API)
 Saída de `scripts/avaliar.py --llm` nesta máquina (só CPU):
