@@ -66,3 +66,8 @@ Saída de `scripts/avaliar.py --llm` nesta máquina (só CPU):
 
 ## Custo por token (estimativa, não medido na API)
 Preços conferidos na documentação da Anthropic, por milhão de tokens (entrada / saída): Haiku 5.5 US$ 0,10 / 0,50; Sonnet 5.5 US$ 2 / 10. Com ~250 / ~75 tokens por classificação (medidos no Qwen, ×2 de margem) e 1.300 conversas/mês: Haiku ≈ US$ 0,16/mês, Sonnet ≈ US$ 3,3/mês; rascunhos no Sonnet (~600 / ~200, ×2) ≈ US$ 8/mês.
+
+## Referências
+- **Stripe, conciliação de pagamentos**: comparar o que o provedor diz com o que o sistema registrou, item por item. Adaptei como vendas × planilha × comunidade, com uma ação por diferença. https://docs.stripe.com/payouts/reconciliation
+- **LangGraph, pausa para decisão humana**: o fluxo para e espera uma pessoa decidir. Adaptei como "toda ação e toda resposta esperam um clique". https://docs.langchain.com/oss/python/langgraph/interrupts
+- **Anthropic, respostas em formato fixo**: a IA responde num formato que dá para conferir. Adaptei para que a regra confira cada resposta da IA antes de usar. https://platform.claude.com/docs/en/build-with-claude/structured-outputs
